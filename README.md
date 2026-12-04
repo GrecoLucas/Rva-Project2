@@ -19,10 +19,12 @@
 9. [Tech stack](#tech-stack)
 10. [Planned architecture](#planned-architecture)
 11. [Roadmap](#roadmap)
-12. [Stretch ideas](#stretch-ideas)
-13. [Scope and risks](#scope-and-risks)
-14. [How to run and test](#how-to-run-and-test)
-15. [Credits](#credits)
+12. [Implementation plan (next phase)](#implementation-plan-next-phase)
+13. [Playtest #1 notes and ideas](#playtest-1-notes-and-ideas)
+14. [Stretch ideas](#stretch-ideas)
+15. [Scope and risks](#scope-and-risks)
+16. [How to run and test](#how-to-run-and-test)
+17. [Credits](#credits)
 
 ---
 
@@ -86,6 +88,8 @@ One small, polished plaza with four zones around it. Each zone has its own set o
 | **Bus Stop & Playground** | Glass bottles, cans, cigarette butts, graffiti and grime on walls | Telekinesis + sorting, Purify Water (wash walls) |
 | **Fountain & Canal** | Floating trash, dark polluted water | Telekinesis (fish out trash), Purify Water |
 | **Market Square** | Organic waste (fruit peels, leftovers), cardboard boxes, overflowing bins, a smog cloud | Telekinesis + sorting, Whirlwind (clear smog) |
+
+Each zone has **6 pieces of trash** (24 in total), placed fairly close to its ecoponto. The first playtest had 47, and carrying them one by one got repetitive long before the end, so the furthest and most repeated items were removed.
 
 The gestures are taught by **in-world hint boards** placed at the entrance of each zone. Each board shows the gesture as a short looping animation, plus the ecopontos colour legend. There is no narrator or guide character.
 
@@ -161,8 +165,11 @@ Each change happens **in real time** with particles, animations and colour trans
 ## Navigation
 
 - **Smooth locomotion** with the left thumbstick.
-- **Snap or smooth turn** with the right thumbstick (selectable in settings).
-- **Comfort vignette** while moving, which can be turned on or off.
+- **Sprint:** hold **A** (right controller) to walk twice as fast (`Sprint`).
+- **Smooth turn** with the right thumbstick at 100°/s by default. Snap turn stays available as an option in settings. Pulling the stick back does **not** turn the player around 180° (the XRI turn-around is off).
+- **No jump and no teleport.** Jumping had no use in a flat plaza, and teleport had no valid targets, so it only showed a red arc that fell to the ground.
+- **Turning while levitating:** while the wand holds an item, the right thumbstick's x-axis still turns the player and its y-axis pushes the item away or pulls it closer (`TurnWhileHolding`). The XRI default disables turning during a far grab and uses the x-axis to spin the item, which made it impossible to look around while carrying trash.
+- **Comfort vignette** while moving, which can be turned on or off (planned).
 - The plaza is bounded, so the player can't walk out of the playable area.
 
 Built on the locomotion providers from the XR Interaction Toolkit Starter Assets.
@@ -260,6 +267,8 @@ Key components:
 | `GestureHintBoard` | Shows the looping gesture demo for its zone |
 | `HapticsService` | Haptic patterns (pulse, rumble, double buzz) |
 | `AudioDirector` | Music and ambient layers driven by cleanliness |
+| `TurnWhileHolding` | Keeps smooth turn on the right thumbstick's x-axis while the wand levitates an item |
+| `Sprint` | Doubles the move speed while A (right controller) is held |
 
 ---
 
@@ -268,7 +277,7 @@ Key components:
 > ⚠ **Confirm the delivery date with the professor.** The assignment PDF says 18-Dec-2025, which is probably a typo.
 
 ### Phase 0: Setup
-- [ ] Quest 3 build working (Android profile, Meta OpenXR)
+- [x] Quest 3 build working (Android profile, Meta OpenXR)
 - [x] Testing without a headset through the XR Interaction Simulator
 - [x] `_Project` folder structure
 - [x] Plaza with the four zones and the player rig (`CityPlaza` scene, 40 × 40 m, boundary walls)
@@ -280,28 +289,36 @@ Key components:
 - [x] `RecyclingBin` with correct and wrong feedback (VFX, SFX, haptics)
 - [x] All four zones playable end to end: sorting raises each zone's colour
 
-### Phase 2: Spells and zones
-- [ ] `GestureTracker` + Whirlwind (circle) with dust piles and smog clearing
-- [ ] Purify Water stream + water / dirty-wall shader with a clean mask
-- [ ] Mode selector (radial or wrist)
-- [ ] `CleanableZone` + `CityCleanlinessManager` with progress events
-- [ ] All four zones greyboxed and playable
+### Phase 2: Zones and the living city
+Details for every item are in the [implementation plan](#implementation-plan-next-phase).
+- [x] `CleanableZone` + `CityCleanlinessManager` with progress events
+- [x] All four zones playable
+- [ ] Fix: trash dropped in the fountain or canal sinks out of sight, and the water never clears (`WaterVolume`, `ZoneWater`)
+- [ ] Configurable trash amount (24 / 36 / 48) spawned per zone (`TrashSpawner`, `GameSettings`, `GameFlow`)
+- [ ] Residents who watch from doors and balconies, then come out and help clean (`Resident`, `ResidentManager`, Kenney Mini Characters)
+- [ ] New items with a tip on the label (milk carton, pizza box, broken mirror, aerosol, batteries) and a red **pilhão**
+- [ ] Decorative dirt that fades as each zone gets cleaner (`ZoneDirt`)
 
 ### Phase 3: Art pass
 - [x] Stylized low-poly **modern city** assets: buildings, shops, street props, bus stop, fountain, canal
 - [x] Trash items and ecoponto models
 - [x] Grey→colour per zone (`City Lit` shader + `CityColorMap`)
 - [ ] Lights, shop shutters, clearing smog and a grey sky that clears
-- [ ] Pedestrians, cyclists and pigeons returning (animated)
+- [ ] Animated residents (idle, wave, walk, pick up, cheer)
 
 ### Phase 4: Experience and UI
-- [ ] Gesture hint boards per zone
-- [ ] Finale gesture and the wave of light
-- [ ] Start menu, settings and wrist HUD
+- [ ] Start menu with settings: trash amount, number of residents, tutorial, turn mode, vignette (`StartMenu`)
+- [ ] Wrist menu: progress per zone, stats, hints toggle, restart (`WristMenu`)
+- [ ] Messages that explain what is happening and what to do next (`MessageFeed`, `GameMessages`)
+- [ ] Tutorial in the central plaza, skippable (`TutorialSequence`, `TutorialPanel`)
+- [ ] Finale: the crowd gathers, raise the wand, wave of light (`FinaleController`, `FinaleGesture`)
+- [ ] End summary screen (`SummaryPanel`)
 - [ ] Music and ambient layers driven by cleanliness
-- [ ] End summary screen
 
 ### Phase 5: Polish and delivery
+- [x] Playtest #1 fixes: smooth turn, turning while levitating, trash cut from 47 to 24
+- [x] Controls cleanup: sprint on A, no 180° turn-around, no jump, no teleport arc
+- [ ] Comfort vignette (XRI `TunnelingVignette`) for movement and turning
 - [ ] Quest performance: draw calls, baked lighting, LODs, object pooling (stable 72+ fps)
 - [ ] Tune gesture thresholds and telekinesis feel through playtests
 - [ ] Bug fixing
@@ -309,8 +326,182 @@ Key components:
 
 ---
 
+## Implementation plan (next phase)
+
+Decided after the first playtest and a review against the grading criteria (Interaction 8, Modeling & animation 5, Creativity 5, Others 2). Three gaps stood out:
+- There is **no start menu and no widgets** that change the experience, which the assignment requires.
+- There are **no animations** in the scene.
+- There is **no tutorial**.
+
+**The idea.** The residents of the grey city watch the player from doors, balconies and shop windows. As each zone gets cleaner, they wave, come out and help clean the rest, and at the end they all gather in the plaza. This adds:
+- imported, animated models that react to the player;
+- the message that **small actions inspire others** (in line with the TEDx talk behind the assignment);
+- room for more trash without a longer game, because the residents clean the last part of each zone.
+
+**Out of scope for now:** the Whirlwind gesture (moved to [Stretch ideas](#stretch-ideas)).
+
+**Order** (about 14 days, most important for the grade first): 0 → 0.5 → 1 → 2 → 2.5 → 3 → 4 → 5 → 6 → 7 → 8. Phases 6 and 7 are the first to cut if time runs out.
+
+All new scripts go in `Assets/_Project/Scripts/`.
+
+### Phase 0: Setup (0.5 day)
+- Commit the playtest fixes and work directly in the main checkout with the Editor open.
+- Import **Kenney Mini Characters** (CC0) into `Art/ThirdParty/Kenney/MiniCharacters/` and list the animations it ships. Missing ones (wave, cheer, pick up) are done procedurally on the bones.
+- Install **AI Navigation** (`com.unity.ai.navigation`) and bake a `NavMeshSurface` on the plaza.
+
+### Phase 0.5: Bug: the fountain and canal never get clean (0.5 day)
+- **Cause:** the water has no collider. A released item becomes dynamic, sinks to the bottom, and the opaque murky water hides it. It can't be picked up again, so the zone never reaches 100%. The water also stays murky forever (`water_clean` is never used).
+- **Fix:**
+  - `World/WaterVolume.cs`: a trigger on the water surface that makes waste items float, so they stay visible and grabbable.
+  - A safety net in `WasteItem`: an item that falls below the ground or water, or leaves the plaza, for more than 2 s returns to its start position.
+  - `World/ZoneWater.cs` and a separate water material: the water goes from murky to clean with the zone's progress.
+  - The decorative `Trash_Pile` shrinks away when its zone is clean.
+- **Check:** items dropped or thrown into the fountain and canal float and can be picked up; Fountain & Canal reaches 100% and its water turns blue.
+
+### Phase 1: Settings, game flow and trash spawner (1.5 days)
+- `Core/GameSettings.cs`: settings saved in PlayerPrefs:
+  - trash amount: Few / Normal / Lots = 24 / 36 / 48;
+  - residents: 0 / 10 / 20;
+  - tutorial, hints, smooth turn and vignette.
+- `Core/GameFlow.cs`: states Menu → Tutorial → Playing → Finale → Summary. Restart reloads the scene.
+- `World/TrashSpawner.cs`: one per zone. It spawns its share of the trash at random spawn points, with a weighted, themed prefab list.
+  - Spawn points come from the original 47 positions plus a few new ones.
+  - The floating canal items stay hand-placed.
+- `CleanableZone`: `Recount()` and a `ThresholdReached` event at 25 / 50 / 75 / 100%.
+- `CityCleanlinessManager`: `ResetRun()`, a separate count for resident sorts (the player's accuracy stays the player's) and a `CityCleaned` event.
+- **Check:** each setting gives the right number of items, and restart goes back to 0%.
+
+### Phase 2: Start menu, wrist menu and comfort (2 days)
+- Built from the VR Template UI prefabs (`List Item Button / Slider / Toggle / Dropdown`, `Spatial Panel Scroll`).
+- `UI/StartMenu.cs`: a world-space panel over the grey plaza with:
+  - Start;
+  - Tutorial on/off;
+  - Trash amount and Number of residents (the assignment's "number of virtual elements");
+  - Turn mode, Vignette and Quit.
+- `UI/WristMenu.cs`: appears on the left hand with the palm up. It shows:
+  - progress per zone, items sorted, accuracy and "the city helped: N";
+  - a hints toggle, Restart and Menu.
+- Comfort:
+  - smooth or snap turn through `ControllerInputActionManager.smoothTurnEnabled` (`TurnWhileHolding` already follows it);
+  - the Starter Assets `TunnelingVignette` for the comfort vignette.
+- **Check:** every control responds to the ray on the Quest, and the settings take effect right away.
+
+### Phase 2.5: Messages that explain what is happening (1 day)
+- `UI/MessageFeed.cs`: short messages in a panel that lazily follows the player's view. Each has a colour, a sound and a 3–5 s duration. A priority queue and a cooldown keep them from piling up. The tutorial uses the same panel.
+- `UI/GameMessages.cs`: picks the text for each event.
+
+| Event | Example |
+|---|---|
+| Game start | "The city is grey and quiet. Sort the trash to bring it back to life." |
+| Zone at 25% | "People on Main Street are watching you from their doors." |
+| Zone at 75% | "The Market's residents came out to help you clean!" |
+| Zone at 100% | "Fountain & Canal is clean! The water is clear again." |
+| First wrong sort of a kind | "Pizza boxes go to the grey bin: the grease ruins paper recycling." |
+| No sort for 45 s (hints on) | "Still 4 items left in the Market — look for the glowing trash." |
+| City at 100% | "The whole city is clean! Raise your wand at the fountain." |
+
+- With hints off, only the progress messages appear.
+
+### Phase 3: Residents (3–4 days)
+- `People/ResidentSpot.cs`: markers at doors, balconies and shop windows, about 6 per zone. Each spot has an exit point and a "can help" flag. The Kenney buildings have no interiors, so the residents stand in openings, not behind glass.
+- `People/Resident.cs`: a state machine driven by its zone's progress.
+
+| State | When | Behaviour |
+|---|---|---|
+| Hidden | start | not visible |
+| Watching | 25% | appears and turns its head to follow the player |
+| Waving | 50% | waves when the player is within 8 m |
+| Helping | 75% (helpers only) | walks to the nearest free item, picks it up, carries it to the right bin and drops it in |
+| Celebrating | 100% | cheers, then strolls around the zone |
+| Gathering | finale | walks to the central plaza and cheers |
+
+  - Helpers reserve the item they go for and never take one the player is holding.
+- `People/ResidentManager.cs`: spawns the number of residents set in the menu. About 2 per zone are helpers (with a `NavMeshAgent`); the rest are a cheaper crowd (animations only).
+- The residents use the `City Lit` shader if their textures allow it, so they turn from grey to colour with the city.
+- **Check:** the states change at 25 / 50 / 75 / 100%; resident sorts don't change the player's accuracy; ≥ 72 fps with 20 residents.
+
+### Phase 4: Tutorial (2 days)
+- `Tutorial/TutorialSequence.cs` and `UI/TutorialPanel.cs`, in the central plaza with its own can and bins (not counted in any zone). The steps:
+  1. Move.
+  2. Turn.
+  3. Point at the can and hold the trigger.
+  4. Push and pull.
+  5. Drop it in the yellow bin.
+  6. A child resident peeks out of a door and waves: "People are watching you. Clean up the city!"
+- A Skip button and controller tooltips ("Trigger: levitate", "Thumbstick: push / pull").
+- With hints on, the correct bin pulses for the first sorts (`RecyclingBin.Tint`).
+- **Check:** the tutorial can be finished and skipped, and it doesn't change zone progress.
+
+### Phase 5: Finale and summary (1.5 days)
+- `World/FinaleController.cs`: at 100% every resident gathers in the plaza and the player is asked to raise the wand.
+- `Magic/FinaleGesture.cs`: trigger held while the wand tip rises more than 0.6 m in under 1 s. This sends a wave of light from the `Finale_Plinth`, a haptic burst, and the whole colour map turns to full colour.
+- `UI/SummaryPanel.cs` shows:
+  - time, items sorted by the player and by the city, and accuracy;
+  - one recycling fact per category;
+  - Play again and Menu.
+
+### Phase 6: New items and the pilhão (1.5 days)
+- `WasteCategory.Batteries`, added at the **end** of the enum so serialized values don't shift, with a red **pilhão** in every ecoponto set.
+- A `tip` field on `WasteItem`, shown on the floating label.
+- New models in `ArtSource/build_props.py`:
+
+| Item | Bin | Tip |
+|---|---|---|
+| Milk carton | Yellow | Drink cartons go to the yellow bin, not paper |
+| Pizza box | Grey | Grease ruins paper recycling |
+| Broken mirror | Grey | Mirrors are not packaging glass |
+| Aerosol can | Yellow | Metal packaging |
+| Batteries | Red (pilhão) | Hazardous metals |
+
+### Phase 7: Decorative dirt (0.5 day)
+- `World/ZoneDirt.cs`: transparent ground quads with stain, leaf and dust textures. They fade with the zone's progress and are gone at 100%.
+- Plain quads, not URP decal projectors, to stay cheap on the Quest.
+
+### Phase 8: Polish, performance and README (1 day)
+- Test on the Quest with 20 residents and 48 items; target ≥ 72 fps. If it falls short: fewer active helpers, character LODs and a lower Animator rate for the crowd.
+- Update this README: flow, menus, credits (Kenney Mini Characters, AI Navigation) and key components.
+
+---
+
+## Playtest #1 notes and ideas
+
+First test on a Quest 3. The core loop worked, but:
+
+- **Turning was uncomfortable.** 45° snap turns felt abrupt, and turning stopped working while holding trash. *Fixed:* smooth turn, and turning while levitating (see [Navigation](#navigation)).
+- **Too long, too much trash.** 47 items carried one by one got repetitive. *Fixed:* 24 items, 6 per zone.
+- **Too simple, with no mechanics that stand out.**
+- **No tutorial or guidance.** It wasn't clear what to do.
+
+The ideas below came out of that playtest. They are not decided yet. The ones picked for the next phase are on the [Roadmap](#roadmap).
+
+### Less repetition
+- **Whirlwind as a batch collector:** the circle gesture pulls the small trash of an area into one pile, instead of only clearing dust.
+- **Multi-item orbit:** lifted items orbit the wand. Over a bin, only the items of that bin's colour drop in, which turns carrying into a sorting decision.
+- **Throwing into bins** with a little aim assist, faster and more fun than carrying every item.
+- **Goal at ~80% per zone:** the remaining trash is cleaned by the finale's wave of light, so nobody hunts for the last cigarette butt.
+- **Reveal pulse:** the wand sends a pulse that makes the remaining trash glow.
+
+### New mechanics
+- **Crush with two hands:** cardboard boxes and cans must be squeezed before they fit in the bin.
+- **Mixed garbage bags:** pull a bag apart (two hands) or shake it to spill its items, then sort them.
+- **Overflowing bins:** compact them with a downward slam gesture.
+- **Combo / streak:** correct sorts in a row make the magic stronger (a bigger whirlwind).
+- **Wind or pigeons** that scatter trash from a full bin, so the plaza feels alive.
+
+### Progression and onboarding
+- **One spell per zone:** start with telekinesis only; cleaning the first zone unlocks Whirlwind, the second unlocks Purify Water. This gives structure and teaches one thing at a time.
+- **One-minute onboarding** in the central plaza: one can, one bin and a ghost wand that demonstrates the gesture over the player's hand.
+- **Controller tooltips** ("Trigger: levitate") that fade after the first uses.
+- **The correct bin pulses** while an item is held, only for the first few sorts, until the player knows the colours.
+- **Wrist objective** ("Main Street 3/6") with an arrow to the next zone.
+- **Guided zone order** instead of any order, each zone teaching a new spell.
+
+---
+
 ## Stretch ideas
 
+- **Whirlwind** (draw a circle with the wand) that gathers dust and small trash into a pile and clears smog, with a **mode selector** once there is more than one spell.
+- **Purify Water** stream that washes graffiti and grime off walls.
 - Short **recycling facts** on the item labels (e.g. "glass can be recycled endlessly").
 - **Pollution sources** to shut off: a leaking pipe in the canal, a smoking chimney near the market.
 - A **timed challenge mode** with a score.
@@ -362,7 +553,7 @@ Controls:
 1. Press Play and click inside the Game view.
 2. Look around with the **right mouse button** and walk with `W` `A` `S` `D`.
 3. Aim the wand (right controller) at a piece of trash and **hold `T`** (trigger) to lift it. A label shows what it is and which bin it belongs in.
-4. Push the item away or pull it closer with `I` / `K` (thumbstick).
+4. Push the item away or pull it closer with `I` / `K` (thumbstick y-axis). The thumbstick's x-axis keeps turning the player.
 5. Bring it to the opening of the matching ecoponto: the bin swallows it and the zone gains colour. If the bin is wrong, it spits the item back and the right bin glows.
 
 Hold `Shift` to use the left controller instead.
