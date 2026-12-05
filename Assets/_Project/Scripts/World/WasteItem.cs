@@ -30,17 +30,32 @@ namespace ArcaneRestoration.World
         [SerializeField, Range(0f, 1f)] float m_HoldRumbleAmplitude = 0.06f;
         [SerializeField] float m_HoldRumbleInterval = 0.12f;
 
+        [Header("Safety net")]
+        [Tooltip("An item that stays below this height (fell out of the world) is put back where it started.")]
+        [SerializeField] float m_LostBelowHeight = -3f;
+        [Tooltip("An item that stays farther than this from the plaza centre is put back where it started.")]
+        [SerializeField] float m_PlayAreaRadius = 45f;
+        [Tooltip("Seconds an item has to stay lost before it is put back.")]
+        [SerializeField] float m_LostDelay = 2f;
+
         XRGrabInteractable m_Grab;
         Rigidbody m_Body;
-        bool m_StartsKinematic;
+        bool m_MakeDynamicOnRelease;
+        Coroutine m_ReleaseRoutine;
         bool m_Consumed;
         float m_NextRumble;
+        Vector3 m_HomePosition;
+        Quaternion m_HomeRotation;
+        bool m_HomeKinematic;
+        float m_LostFor;
 
         public WasteCategory category => m_Category;
         public string displayName => m_DisplayName;
         public string materialDescription => m_MaterialDescription;
         public bool isHeld => m_Grab != null && m_Grab.isSelected;
         public bool isConsumed => m_Consumed;
+        /// <summary>True while a <see cref="WaterVolume"/> keeps the item floating at its surface.</summary>
+        public bool isFloating { get; private set; }
         public CleanableZone zone { get; private set; }
 
         /// <summary>The interactor holding (or that last held) this item, used for haptics.</summary>
@@ -50,7 +65,11 @@ namespace ArcaneRestoration.World
         {
             m_Grab = GetComponent<XRGrabInteractable>();
             m_Body = GetComponent<Rigidbody>();
-            m_StartsKinematic = m_Body.isKinematic;
+            // Floating trash starts kinematic; once picked up it should fall like the rest.
+            m_MakeDynamicOnRelease = m_Body.isKinematic;
+            m_HomeKinematic = m_Body.isKinematic;
+            m_HomePosition = transform.position;
+            m_HomeRotation = transform.rotation;
             zone = GetComponentInParent<CleanableZone>();
         }
 
@@ -68,14 +87,82 @@ namespace ArcaneRestoration.World
 
         void Update()
         {
-            if (!isHeld || lastInteractor == null || Time.time < m_NextRumble)
+            if (!isHeld)
+            {
+                CheckLost();
+                return;
+            }
+
+            m_LostFor = 0f;
+            if (lastInteractor == null || Time.time < m_NextRumble)
                 return;
             m_NextRumble = Time.time + m_HoldRumbleInterval;
             lastInteractor.SendHapticImpulse(m_HoldRumbleAmplitude, m_HoldRumbleInterval);
         }
 
+        /// <summary>Puts the item back where it started if it stays out of reach (under the world or far away).</summary>
+        void CheckLost()
+        {
+            if (m_Consumed)
+                return;
+            Vector3 p = transform.position;
+            bool lost = p.y < m_LostBelowHeight || p.x * p.x + p.z * p.z > m_PlayAreaRadius * m_PlayAreaRadius;
+            m_LostFor = lost ? m_LostFor + Time.deltaTime : 0f;
+            if (m_LostFor >= m_LostDelay)
+                ReturnHome();
+        }
+
+        /// <summary>Moves the item back to the place and state it started in.</summary>
+        public void ReturnHome()
+        {
+            if (m_Consumed)
+                return;
+            ForceRelease();
+            StopReleaseRoutine();
+            m_LostFor = 0f;
+            isFloating = false;
+            if (!m_Body.isKinematic)
+            {
+                m_Body.linearVelocity = Vector3.zero;
+                m_Body.angularVelocity = Vector3.zero;
+            }
+            m_Body.isKinematic = m_HomeKinematic;
+            m_MakeDynamicOnRelease = m_HomeKinematic;
+            m_Body.position = m_HomePosition;
+            m_Body.rotation = m_HomeRotation;
+            transform.SetPositionAndRotation(m_HomePosition, m_HomeRotation);
+            Feedback.Sparkle(m_HomePosition, Color.white);
+        }
+
+        /// <summary>
+        /// Called by a <see cref="WaterVolume"/>: stops the item so the water can hold it at the surface.
+        /// It falls normally again once it is picked up and released.
+        /// </summary>
+        public void BeginFloating()
+        {
+            StopReleaseRoutine();
+            if (!m_Body.isKinematic)
+            {
+                m_Body.linearVelocity = Vector3.zero;
+                m_Body.angularVelocity = Vector3.zero;
+            }
+            m_Body.isKinematic = true;
+            m_MakeDynamicOnRelease = true;
+            m_LostFor = 0f;
+            isFloating = true;
+        }
+
+        void StopReleaseRoutine()
+        {
+            if (m_ReleaseRoutine == null)
+                return;
+            StopCoroutine(m_ReleaseRoutine);
+            m_ReleaseRoutine = null;
+        }
+
         void OnSelectEntered(SelectEnterEventArgs args)
         {
+            isFloating = false;
             lastInteractor = args.interactorObject as XRBaseInputInteractor;
             Feedback.Play(Feedback.Sound.Lift, transform.position);
             AnyGrabbed?.Invoke(this);
@@ -85,9 +172,9 @@ namespace ArcaneRestoration.World
         {
             if (m_Consumed)
                 return;
-            // Floating trash starts kinematic; once picked up it should fall like the rest.
-            if (m_StartsKinematic)
-                StartCoroutine(MakeDynamicNextFrame());
+            // The grab restores the kinematic state the item had when it was picked up; floating items must fall instead.
+            if (m_MakeDynamicOnRelease)
+                m_ReleaseRoutine = StartCoroutine(MakeDynamicNextFrame());
             Feedback.Play(Feedback.Sound.Release, transform.position, 0.6f);
             AnyReleased?.Invoke(this);
         }
@@ -95,7 +182,8 @@ namespace ArcaneRestoration.World
         IEnumerator MakeDynamicNextFrame()
         {
             yield return null;
-            m_StartsKinematic = false;
+            m_ReleaseRoutine = null;
+            m_MakeDynamicOnRelease = false;
             m_Body.isKinematic = false;
         }
 

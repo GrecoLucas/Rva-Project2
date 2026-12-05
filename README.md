@@ -293,7 +293,7 @@ Key components:
 Details for every item are in the [implementation plan](#implementation-plan-next-phase).
 - [x] `CleanableZone` + `CityCleanlinessManager` with progress events
 - [x] All four zones playable
-- [ ] Fix: trash dropped in the fountain or canal sinks out of sight, and the water never clears (`WaterVolume`, `ZoneWater`)
+- [x] Fix: trash dropped in the fountain or canal sinks out of sight, and the water never clears (`WaterVolume`, `ZoneWater`)
 - [ ] Configurable trash amount (24 / 36 / 48) spawned per zone (`TrashSpawner`, `GameSettings`, `GameFlow`)
 - [ ] Residents who watch from doors and balconies, then come out and help clean (`Resident`, `ResidentManager`, Kenney Mini Characters)
 - [ ] New items with a tip on the label (milk carton, pizza box, broken mirror, aerosol, batteries) and a red **pilhão**
@@ -349,13 +349,20 @@ All new scripts go in `Assets/_Project/Scripts/`.
 - Import **Kenney Mini Characters** (CC0) into `Art/ThirdParty/Kenney/MiniCharacters/` and list the animations it ships. Missing ones (wave, cheer, pick up) are done procedurally on the bones.
 - Install **AI Navigation** (`com.unity.ai.navigation`) and bake a `NavMeshSurface` on the plaza.
 
-### Phase 0.5: Bug: the fountain and canal never get clean (0.5 day)
+### Phase 0.5: Bug: the fountain and canal never get clean (done)
 - **Cause:** the water has no collider. A released item becomes dynamic, sinks to the bottom, and the opaque murky water hides it. It can't be picked up again, so the zone never reaches 100%. The water also stays murky forever (`water_clean` is never used).
+  - On top of that, the ground collider was one 200 x 200 m box that also covered the canal, so items released in the canal were pushed out of it or got stuck under the ground.
 - **Fix:**
   - `World/WaterVolume.cs`: a trigger on the water surface that makes waste items float, so they stay visible and grabbable.
   - A safety net in `WasteItem`: an item that falls below the ground or water, or leaves the plaza, for more than 2 s returns to its start position.
   - `World/ZoneWater.cs` and a separate water material: the water goes from murky to clean with the zone's progress.
   - The decorative `Trash_Pile` shrinks away when its zone is clean.
+- **What was done:**
+  - `WaterVolume` triggers in the `Fountain` and `Canal_Segment` prefabs (layer Ignore Raycast). Items that enter them stop, float half out of the water with a slow bob and turn, and fall normally again once they are picked up and released.
+  - `WasteItem`: `isFloating`, `BeginFloating()` and `ReturnHome()`; items below -3 m or more than 45 m from the plaza centre for 2 s go back to their start.
+  - `Water.mat` (URP Lit) on `Fountain_Water` and `Canal_Water`; `ZoneWater` on `Zone_FountainCanal` blends murky to clean with the zone's progress.
+  - `ShrinkWithZoneProgress` on `Trash_Pile`: it shrinks to 35% as the Market is cleaned and vanishes with a sparkle at 100%.
+  - The ground collider is now four boxes around the canal channel, and two invisible walls close the canal ends so the player can't walk into it.
 - **Check:** items dropped or thrown into the fountain and canal float and can be picked up; Fountain & Canal reaches 100% and its water turns blue.
 
 ### Phase 1: Settings, game flow and trash spawner (1.5 days)
