@@ -280,6 +280,7 @@ Key components:
 > ⚠ **Confirm the delivery date with the professor.** The assignment PDF says 18-Dec-2025, which is probably a typo.
 
 ### Phase 0: Setup
+- [x] AI Navigation and a plaza `NavMeshSurface`; Kenney Mini Characters clip list
 - [x] Quest 3 build working (Android profile, Meta OpenXR)
 - [x] Testing without a headset through the XR Interaction Simulator
 - [x] `_Project` folder structure
@@ -347,10 +348,19 @@ Decided after the first playtest and a review against the grading criteria (Inte
 
 All new scripts go in `Assets/_Project/Scripts/`.
 
-### Phase 0: Setup (0.5 day)
+### Phase 0: Setup (done)
 - Commit the playtest fixes and work directly in the main checkout with the Editor open.
 - Import **Kenney Mini Characters** (CC0) into `Art/ThirdParty/Kenney/MiniCharacters/` and list the animations it ships. Missing ones (wave, cheer, pick up) are done procedurally on the bones.
 - Install **AI Navigation** (`com.unity.ai.navigation`) and bake a `NavMeshSurface` on the plaza.
+- **What was done:**
+  - AI Navigation **2.0.11** (the version bundled with Unity 6000.4.0f1, so it installs offline).
+  - `--- Environment/NavMesh` has a `NavMeshSurface`: physics colliders, a 44 Ã— 8 Ã— 44 m volume around the plaza, layers Ignore Raycast (water triggers) and UI left out. The Humanoid agent radius is now **0.25 m** (voxel 0.083 m) for the small characters. The ground colliders stop at the canal channel, so the NavMesh does not go into the canal. Select the object and click **Bake** to regenerate it after moving props.
+  - **Kenney Mini Characters:** the 20 `character-*` FBX files use a **Generic** rig and all share the same **32 embedded clips**:
+    - `static`, `idle`, `walk`, `sprint`, `jump`, `fall`, `crouch`, `sit`, `drive`, `die`;
+    - `pick-up`, `emote-yes`, `emote-no`, `interact-left`, `interact-right`;
+    - `holding-left/right/both` (and `-shoot` versions), `attack-melee-left/right`, `attack-kick-left/right`;
+    - `wheelchair-sit`, `wheelchair-look-left/right`, `wheelchair-move-forward/back/left/right`.
+  - There is no `wave` or `cheer`. In Phase 3, **cheer** uses `emote-yes`, **pick up** uses `pick-up`, and **wave** is done procedurally on the arm bone.
 
 ### Phase 0.5: Bug: the fountain and canal never get clean (done)
 - **Cause:** the water has no collider. A released item becomes dynamic, sinks to the bottom, and the opaque murky water hides it. It can't be picked up again, so the zone never reaches 100%. The water also stays murky forever (`water_clean` is never used).
