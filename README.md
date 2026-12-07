@@ -269,6 +269,8 @@ Key components:
 | `StartMenu` | Start menu: start the run and change the settings; only visible in the Menu state |
 | `WristMenu` | Wrist menu on the XRI `HandMenu`: zone progress, stats, hints, restart, menu; pinned with the left Menu button |
 | `ComfortSettings` | Applies smooth/snap turn and the tunneling vignette from `GameSettings` to the rig |
+| `MessageFeed` | Panel that lazily follows the view and shows short messages from a priority queue, with fade, cooldown and sound |
+| `GameMessages` | Chooses the message for each game event (start, zone progress, first wrong sort, idle reminder, clean city) |
 | `GestureHintBoard` | Shows the looping gesture demo for its zone |
 | `HapticsService` | Haptic patterns (pulse, rumble, double buzz) |
 | `AudioDirector` | Music and ambient layers driven by cleanliness |
@@ -315,7 +317,7 @@ Details for every item are in the [implementation plan](#implementation-plan-nex
 ### Phase 4: Experience and UI
 - [x] Start menu with settings: trash amount, number of residents, tutorial, turn mode, vignette (`StartMenu`)
 - [x] Wrist menu: progress per zone, stats, hints toggle, restart (`WristMenu`)
-- [ ] Messages that explain what is happening and what to do next (`MessageFeed`, `GameMessages`)
+- [x] Messages that explain what is happening and what to do next (`MessageFeed`, `GameMessages`)
 - [ ] Tutorial in the central plaza, skippable (`TutorialSequence`, `TutorialPanel`)
 - [ ] Finale: the crowd gathers, raise the wand, wave of light (`FinaleController`, `FinaleGesture`)
 - [ ] End summary screen (`SummaryPanel`)
@@ -422,7 +424,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - `Core/ComfortSettings.cs` (`--- Systems/Comfort Settings`) sets `ControllerInputActionManager.smoothTurnEnabled` on both controllers (`TurnWhileHolding` follows it) and spawns the Starter Assets `TunnelingVignette` under the main camera, with the move, smooth turn and snap turn providers. Both follow `GameSettings.Changed`, so they change right away.
   - `CleanableZone` has a display name ("Main Street", "Bus Stop & Playground", "Fountain & Canal", "Market Square") for the menus and messages.
 
-### Phase 2.5: Messages that explain what is happening (1 day)
+### Phase 2.5: Messages that explain what is happening (done)
 - `UI/MessageFeed.cs`: short messages in a panel that lazily follows the player's view. Each has a colour, a sound and a 3–5 s duration. A priority queue and a cooldown keep them from piling up. The tutorial uses the same panel.
 - `UI/GameMessages.cs`: picks the text for each event.
 
@@ -437,6 +439,18 @@ All new scripts go in `Assets/_Project/Scripts/`.
 | City at 100% | "The whole city is clean! Raise your wand at the fountain." |
 
 - With hints off, only the progress messages appear.
+- **What was done:**
+  - `Prefabs/UI/MessageFeed.prefab` (`--- Systems/MessageFeed`): the XRI `LazyFollow` keeps it 1.6 m ahead of the view and 0.3 m below it, turned towards the player. `MessageFeed` builds its world-space canvas in code (dark panel, coloured accent, TextMeshPro text). Call `MessageFeed.Show(text, kind, priority, duration)` from anywhere:
+    - kinds and colours: Info (blue), Progress (green), Hint (amber);
+    - the highest priority goes first and cuts a lower one short; duplicates are ignored; at most 4 wait in the queue;
+    - 0.3 s fade, 0.6 s cooldown between messages;
+    - sound through `Feedback`: the new `Sound.MessageInfo` and `Sound.MessageProgress`, added at the end of the enum and using the existing Lift and SortCorrect clips.
+  - `GameMessages` (on the same prefab):
+    - start: "The city is grey and quiet. Sort the trash to bring it back to life.";
+    - each zone at 25% ("â€¦ is getting its colour back."), 75% ("Almost there: N items left at â€¦") and 100% ("â€¦ is clean!" plus a line for the zone: clear water, the trash pile goneâ€¦);
+    - the first wrong sort of each category (hints on): where that item goes, with one fact about the category. Per-item tips come with Phase 6;
+    - 45 s without sorting (hints on): "Still N items left at <zone with the most trash>. Look around its ecoponto.";
+    - the clean city. "Raise your wand" comes with the finale (Phase 5), and the resident lines with Phase 3.
 
 ### Phase 3: Residents (3–4 days)
 - `People/ResidentSpot.cs`: markers at doors, balconies and shop windows, about 6 per zone. Each spot has an exit point and a "can help" flag. The Kenney buildings have no interiors, so the residents stand in openings, not behind glass.

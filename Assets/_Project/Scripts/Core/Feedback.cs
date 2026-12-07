@@ -19,6 +19,9 @@ namespace ArcaneRestoration
             SortWrong,
             BinGulp,
             Bounce,
+            // New sounds go at the end, so the values saved in the scene don't shift.
+            MessageInfo,
+            MessageProgress,
         }
 
         [Serializable]
