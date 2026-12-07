@@ -29664,7 +29664,7 @@ MonoBehaviour:
   m_OverrideVoxelSize: 0
   m_VoxelSize: 0.083333336
   m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 0}
+  m_NavMeshData: {fileID: 23800000, guid: 06ae3375c0087b54db35a6756ae1613d, type: 2}
   m_BuildHeightMesh: 0
 --- !u!1001 &2140000010
 PrefabInstance:
@@ -29716,6 +29716,30 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1100000002, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1100000012, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5189589918098897512, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5189589918098897512, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6233600419196377151, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6233600419196377151, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6233600419196377151, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
+      propertyPath: m_AnchorMin.x
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -29832,7 +29856,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 534a4f178a3548b2a0e87c00bb21dd22, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.Core.ComfortSettings
   m_VignettePrefab: {fileID: 8429981633443581377, guid: 6c8af5c8012f01440af6cb2bc3eb987c, type: 3}
 --- !u!1001 &2140000020
