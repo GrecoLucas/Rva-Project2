@@ -2,29 +2,158 @@
 
 > A VR wizard cleans a polluted, forgotten city with gesture magic and brings it back to life.
 
-**Status:** in development · RVA (Virtual and Augmented Reality), Master at FEUP
+**Status:** in development (Phases 0–3 done, next: Phase 4, Tutorial) · RVA (Virtual and Augmented Reality), Master at FEUP
+
+**New to the project? Read the [Team guide](#team-guide-start-here) first.**
 
 ---
 
 ## Table of contents
 
-1. [Concept](#concept)
-2. [Experience flow](#experience-flow)
-3. [Magic system](#magic-system)
-4. [Recycling and sorting](#recycling-and-sorting)
-5. [How the city reacts](#how-the-city-reacts)
-6. [Navigation](#navigation)
-7. [Menus and widgets](#menus-and-widgets)
-8. [Grading criteria mapping](#grading-criteria-mapping)
-9. [Tech stack](#tech-stack)
-10. [Planned architecture](#planned-architecture)
-11. [Roadmap](#roadmap)
-12. [Implementation plan (next phase)](#implementation-plan-next-phase)
-13. [Playtest #1 notes and ideas](#playtest-1-notes-and-ideas)
-14. [Stretch ideas](#stretch-ideas)
-15. [Scope and risks](#scope-and-risks)
-16. [How to run and test](#how-to-run-and-test)
-17. [Credits](#credits)
+1. [Team guide (start here)](#team-guide-start-here)
+2. [Concept](#concept)
+3. [Experience flow](#experience-flow)
+4. [Magic system](#magic-system)
+5. [Recycling and sorting](#recycling-and-sorting)
+6. [How the city reacts](#how-the-city-reacts)
+7. [Navigation](#navigation)
+8. [Menus and widgets](#menus-and-widgets)
+9. [Grading criteria mapping](#grading-criteria-mapping)
+10. [Tech stack](#tech-stack)
+11. [Planned architecture](#planned-architecture)
+12. [Roadmap](#roadmap)
+13. [Implementation plan (next phase)](#implementation-plan-next-phase)
+14. [Playtest #1 notes and ideas](#playtest-1-notes-and-ideas)
+15. [Stretch ideas](#stretch-ideas)
+16. [Scope and risks](#scope-and-risks)
+17. [How to run and test](#how-to-run-and-test)
+18. [Credits](#credits)
+
+---
+
+## Team guide (start here)
+
+### Where we are
+
+Phases 0 to 3 are done and on `main`. The game can be played from start to finish:
+- the start menu and the wrist menu;
+- telekinesis and sorting into the ecopontos;
+- four zones that go from grey to colour, with the message feed;
+- residents who peek out, wave, help clean and gather in the plaza.
+
+What is missing is the tutorial, the finale and summary, the new items and the polish. The full plan for each phase is in [Implementation plan](#implementation-plan-next-phase).
+
+| Phase | What | Status | Who |
+|---|---|---|---|
+| 0 – 3 | Setup, settings, menus, messages, residents | Done | — |
+| 4 | [Tutorial](#phase-4-tutorial-2-days) | **Next** | free |
+| 5 | [Finale and summary](#phase-5-finale-and-summary-15-days) | To do | free |
+| 6 | [New items and the pilhão](#phase-6-new-items-and-the-pilhão-15-days) | To do | free |
+| 7 | [Decorative dirt](#phase-7-decorative-dirt-05-day) | To do (first to cut) | free |
+| 8 | [Polish, performance and README](#phase-8-polish-performance-and-readme-1-day) | Last | everyone |
+
+**Taking a phase:**
+- Put your name in the *Who* column in your first commit on it, so two people don't do the same work.
+- Phases 4, 5, 6 and 7 use different scripts and can be done at the same time. They all touch the scene, so follow [the scene rule](#the-scene-one-person-at-a-time).
+
+### First time setup
+1. Install Unity **6000.4.0f1** with Android Build Support (see [Requirements](#requirements)).
+2. Clone the repository. In Unity Hub, choose **Add** and pick the repository folder. The first open takes a few minutes while Unity rebuilds `Library/`.
+3. Open `Assets/_Project/Scenes/CityPlaza.unity` and press Play. To play it, follow [How to play in the simulator](#how-to-play-in-the-simulator).
+4. To see the residents, set **Residents** to 4 or 8 in the start menu.
+   - Their animator is in the repository (`Resources/Residents/ResidentAnimator.controller`).
+   - If it is ever missing, use *Arcane Restoration > Build Resident Animator*.
+
+### Git workflow
+
+Start each phase from an up-to-date `main`, on its own branch:
+```
+git checkout main
+git pull
+git checkout -b feature/tutorial
+```
+- Commit small and often on your branch.
+- When the phase works:
+  1. bring in what the others pushed with `git merge main`;
+  2. test again;
+  3. merge into `main` and push, or push the branch and open a pull request.
+- Commit each `.meta` file together with its asset; Unity creates them.
+  - Move and rename assets inside Unity, not in the file explorer, so the `.meta` goes with them.
+- Only commit what you changed on purpose. Unity sometimes rewrites files when it opens, such as `ProjectSettings/ProjectSettings.asset` or `Packages/packages-lock.json`. If `git status` lists a file you didn't touch, discard it with `git restore <file>`.
+- Everything in the repository is in English: code, comments, README and commit messages.
+
+#### The scene: one person at a time
+
+`CityPlaza.unity` is one big text file, and git can't merge two people's scene changes well.
+- **Before you change the scene**, say so in the group chat.
+- When you are done:
+  1. save it (Ctrl+S);
+  2. commit and push it soon;
+  3. tell the others.
+
+  Everyone else pulls before touching the scene.
+- Keep scene changes small:
+  - build new things as prefabs in `Assets/_Project/Prefabs/` and only place them in the scene;
+  - put the logic in scripts, not in scene settings.
+- If git reports a conflict in the scene, don't edit the YAML by hand. Keep `main`'s version and redo your scene changes in Unity:
+  ```
+  git checkout --theirs Assets/_Project/Scenes/CityPlaza.unity
+  git add Assets/_Project/Scenes/CityPlaza.unity
+  ```
+  During `git merge main`, *theirs* is `main`.
+
+### Code conventions
+- **Where scripts go.** Each script lives in `Assets/_Project/Scripts/<Area>/` with the namespace `ArcaneRestoration.<Area>`:
+
+  | Area | What goes there |
+  |---|---|
+  | `Core` | Game flow and settings |
+  | `Magic` | Wand and telekinesis |
+  | `World` | Zones, waste, bins and city reactions |
+  | `People` | Residents |
+  | `UI` | Menus and messages |
+  | `Editor` | Editor-only tools, in the `ArcaneRestoration.EditorTools` namespace |
+
+- **Fields and properties:**
+  - inspector fields are private, with `[SerializeField]`, the `m_` prefix and a `[Tooltip]`;
+  - public properties are lowerCamelCase (`progress`, `isHeld`);
+  - events are PascalCase (`StateChanged`).
+- **Talk through events, not direct references:**
+
+  | Event or call | What it is for |
+  |---|---|
+  | `GameFlow.StateChanged`, `GameFlow.GameStarted`, `GameFlow.state` | Follow the game state: Menu → Tutorial → Playing → Finale → Summary |
+  | `GameFlow.instance.SetState(...)` | Change the game state |
+  | `CleanableZone.ProgressChanged` / `ThresholdReached` (per zone) | A zone got cleaner or reached 25 / 50 / 75 / 100% |
+  | `CityCleanlinessManager.ProgressChanged` / `CityCleaned` | The progress of the whole city |
+  | `WasteItem.AnyGrabbed` / `AnyReleased` | An item was lifted or let go |
+  | `CityCleanlinessManager.SortAttempted` | Every sort, right or wrong |
+  | `MessageFeed.Show(text)` | Show a message to the player |
+
+- **Scene layout:**
+  - `--- Systems` holds the managers: game flow, spawner, messages and residents.
+  - `--- Environment` and `--- Lighting` hold the city and its lighting.
+  - There is one `Zone_*` per zone, with its trash area, bins and `ResidentSpots`.
+  - `Plaza_Center` is the middle of the plaza.
+  - `NavMesh` holds the navigation mesh. If you move buildings or the ground, select it and press **Bake**.
+
+### Where to start for each phase
+- **Phase 4, Tutorial:**
+  - `GameState.Tutorial` and the menu toggle (`GameSettings.tutorial`) already exist, but nothing plays a tutorial yet.
+  - `StartMenu` calls `GameFlow.StartGame()`. With the toggle on, go to `Tutorial` first and call `StartGame()` when the tutorial ends or is skipped.
+- **Phase 5, Finale and summary:**
+  - Already done: when the city is clean, `GameFlow` switches to `Finale`, the residents walk to `Plaza_Center`, and the feed says "Everyone is heading to the plaza."
+  - Still to do: the raise-the-wand gesture, the light wave, the summary panel, and `SetState(GameState.Summary)`.
+- **Phase 6, New items and the pilhão:**
+  - Add `Batteries` at the **end** of `World/WasteCategory.cs`.
+  - Add a red pilhão to each ecoponto prefab.
+  - Build the new models with `ArtSource/build_props.py` (Blender, `ArtSource/ArcaneProps.blend`).
+- **Phase 7, Decorative dirt:** a new `World/ZoneDirt.cs` that listens to its zone's `ProgressChanged` and fades the dirt quads.
+
+### Before you push
+- The Console has no red errors after compiling.
+- Play in the simulator: start, clean at least one zone, and check what your phase changed.
+- Update your phase in this README: mark it *(done)* and add a short **What was done** list, like Phases 0 to 3.
 
 ---
 
