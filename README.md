@@ -262,8 +262,11 @@ Key components:
 | `WaterPurifySpell` | Stream emission and cleaning of `PollutedWater` / `DirtySurface` |
 | `WasteItem` | Holds its `WasteCategory`, display name and label |
 | `RecyclingBin` | Accepts or rejects items and triggers the feedback |
-| `CleanableZone` | Tracks the cleanliness of one zone |
-| `CityCleanlinessManager` | Combines the zones and raises events for colour, lights, people and audio |
+| `CleanableZone` | Tracks the cleanliness of one zone and raises `ThresholdReached` at 25 / 50 / 75 / 100% |
+| `CityCleanlinessManager` | Combines the zones, counts sorts (player and residents) and raises `CityCleaned` |
+| `GameSettings` | Player options in PlayerPrefs: trash amount, residents, tutorial, hints, turn, vignette |
+| `GameFlow` | Game states (Menu → Tutorial → Playing → Finale → Summary), start and restart |
+| `TrashSpawner` | Spawns a zone's share of the trash at random spawn points, with the zone's themed mix |
 | `GestureHintBoard` | Shows the looping gesture demo for its zone |
 | `HapticsService` | Haptic patterns (pulse, rumble, double buzz) |
 | `AudioDirector` | Music and ambient layers driven by cleanliness |
@@ -294,7 +297,7 @@ Details for every item are in the [implementation plan](#implementation-plan-nex
 - [x] `CleanableZone` + `CityCleanlinessManager` with progress events
 - [x] All four zones playable
 - [x] Fix: trash dropped in the fountain or canal sinks out of sight, and the water never clears (`WaterVolume`, `ZoneWater`)
-- [ ] Configurable trash amount (24 / 36 / 48) spawned per zone (`TrashSpawner`, `GameSettings`, `GameFlow`)
+- [x] Configurable trash amount (24 / 36 / 48) spawned per zone (`TrashSpawner`, `GameSettings`, `GameFlow`)
 - [ ] Residents who watch from doors and balconies, then come out and help clean (`Resident`, `ResidentManager`, Kenney Mini Characters)
 - [ ] New items with a tip on the label (milk carton, pizza box, broken mirror, aerosol, batteries) and a red **pilhão**
 - [ ] Decorative dirt that fades as each zone gets cleaner (`ZoneDirt`)
@@ -365,7 +368,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - The ground collider is now four boxes around the canal channel, and two invisible walls close the canal ends so the player can't walk into it.
 - **Check:** items dropped or thrown into the fountain and canal float and can be picked up; Fountain & Canal reaches 100% and its water turns blue.
 
-### Phase 1: Settings, game flow and trash spawner (1.5 days)
+### Phase 1: Settings, game flow and trash spawner (done)
 - `Core/GameSettings.cs`: settings saved in PlayerPrefs:
   - trash amount: Few / Normal / Lots = 24 / 36 / 48;
   - residents: 0 / 10 / 20;
@@ -377,6 +380,13 @@ All new scripts go in `Assets/_Project/Scripts/`.
 - `CleanableZone`: `Recount()` and a `ThresholdReached` event at 25 / 50 / 75 / 100%.
 - `CityCleanlinessManager`: `ResetRun()`, a separate count for resident sorts (the player's accuracy stays the player's) and a `CityCleaned` event.
 - **Check:** each setting gives the right number of items, and restart goes back to 0%.
+- **What was done:**
+  - The default trash amount is **Few (24)**, the length of playtest #1. Positions are random every run.
+  - Each `Zone_*/Trash` has a `TrashSpawner` and a `SpawnPoints` child: the 44 ground positions of the original layout plus 7 new ones per zone (19 per zone, 14 at Fountain & Canal). The weights repeat the original mix of each zone, and each prefab rests in its most common original pose.
+  - The hand-placed ground trash was removed; the 3 floating canal items stay and count towards Fountain & Canal's share.
+  - `--- Systems/Game Flow` starts the game on load (`Auto Start`) until the start menu exists. `GameFlow.Restart()` reloads the plaza.
+  - A zone with no trash yet reports 0% (it used to report 100%), so the plaza stays grey until the trash is spawned.
+  - `WasteItem.RecordHome()` stores the spawn position for the safety net.
 
 ### Phase 2: Start menu, wrist menu and comfort (2 days)
 - Built from the VR Template UI prefabs (`List Item Button / Slider / Toggle / Dropdown`, `Spatial Panel Scroll`).

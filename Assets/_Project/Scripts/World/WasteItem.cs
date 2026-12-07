@@ -65,12 +65,21 @@ namespace ArcaneRestoration.World
         {
             m_Grab = GetComponent<XRGrabInteractable>();
             m_Body = GetComponent<Rigidbody>();
+            RecordHome();
+            zone = GetComponentInParent<CleanableZone>();
+        }
+
+        /// <summary>
+        /// Remembers the current place and physics state as the item's start, where the safety net puts it back.
+        /// Call it after moving a freshly spawned item into place.
+        /// </summary>
+        public void RecordHome()
+        {
             // Floating trash starts kinematic; once picked up it should fall like the rest.
             m_MakeDynamicOnRelease = m_Body.isKinematic;
             m_HomeKinematic = m_Body.isKinematic;
             m_HomePosition = transform.position;
             m_HomeRotation = transform.rotation;
-            zone = GetComponentInParent<CleanableZone>();
         }
 
         void OnEnable()

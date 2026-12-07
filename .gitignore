@@ -22,6 +22,7 @@
 *.apk
 *.aab
 *.app
+*_BurstDebugInformation_DoNotShip/
 
 # Cenas de recuperacao criadas pelo Unity depois de um crash
 /[Aa]ssets/_Recovery/

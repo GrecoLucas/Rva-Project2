@@ -20,17 +20,34 @@ namespace ArcaneRestoration.World
         int m_Sorted;
         float m_DisplayedColour;
 
+        static readonly float[] k_Thresholds = { 0.25f, 0.5f, 0.75f, 1f };
+
         public event Action<CleanableZone> ProgressChanged;
+        /// <summary>Raised once for each of 25%, 50%, 75% and 100% when the zone's progress reaches it.</summary>
+        public event Action<CleanableZone, float> ThresholdReached;
 
         public string regionName => m_RegionName;
         public int total => m_Total;
         public int sorted => m_Sorted;
-        public float progress => m_Total == 0 ? 1f : (float)m_Sorted / m_Total;
+        /// <summary>Share of the zone's trash already sorted (0 while the zone has no trash yet).</summary>
+        public float progress => m_Total == 0 ? 0f : (float)m_Sorted / m_Total;
 
         void Awake()
         {
             m_Total = GetComponentsInChildren<WasteItem>(true).Length;
             m_Map = FindAnyObjectByType<CityColorMap>();
+        }
+
+        /// <summary>Counts the zone's waste items again and restarts its progress (after the trash is spawned).</summary>
+        public void Recount()
+        {
+            m_Total = GetComponentsInChildren<WasteItem>(true).Length;
+            m_Sorted = 0;
+            m_DisplayedColour = 0f;
+            if (m_Map != null)
+                m_Map.SetRegionColour(m_RegionName, 0f);
+            ProgressChanged?.Invoke(this);
+            CityCleanlinessManager.NotifyProgress();
         }
 
         void Start()
@@ -59,8 +76,13 @@ namespace ArcaneRestoration.World
         /// <summary>Called by a <see cref="WasteItem"/> once it has been sorted into the right bin.</summary>
         public void ReportSorted(WasteItem item)
         {
+            float before = progress;
             m_Sorted = Mathf.Min(m_Sorted + 1, m_Total);
+            float after = progress;
             ProgressChanged?.Invoke(this);
+            foreach (float t in k_Thresholds)
+                if (before < t && after >= t)
+                    ThresholdReached?.Invoke(this, t);
             CityCleanlinessManager.NotifyProgress();
         }
     }
