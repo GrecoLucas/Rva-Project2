@@ -19,8 +19,8 @@ namespace ArcaneRestoration.UI
             $"Normal ({GameSettings.TrashCountFor(GameSettings.TrashAmount.Normal)})",
             $"Lots ({GameSettings.TrashCountFor(GameSettings.TrashAmount.Lots)})",
         };
-        static readonly int[] k_ResidentCounts = { 0, 10, 20 };
-        static readonly string[] k_ResidentOptions = { "None", "10", "20" };
+        static readonly int[] k_ResidentCounts = { 0, 4, 8 };
+        static readonly string[] k_ResidentOptions = { "None", "4", "8" };
         static readonly string[] k_TurnOptions = { "Smooth", "Snap" };
 
         MenuRows m_Rows;

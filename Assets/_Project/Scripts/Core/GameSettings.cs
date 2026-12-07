@@ -32,11 +32,12 @@ namespace ArcaneRestoration
             _ => 48,
         };
 
-        /// <summary>Number of residents living around the plaza (0, 10 or 20).</summary>
+        /// <summary>Number of residents living around the plaza (0, 4 or 8). The key changed when the
+        /// options went down from 0 / 10 / 20, so an old saved 20 doesn't stick.</summary>
         public static int residents
         {
-            get => Mathf.Clamp(GetInt("Residents", 10), 0, 20);
-            set => SetInt("Residents", Mathf.Clamp(value, 0, 20));
+            get => Mathf.Clamp(GetInt("ResidentCount", 4), 0, 8);
+            set => SetInt("ResidentCount", Mathf.Clamp(value, 0, 8));
         }
 
         /// <summary>Play the tutorial before the game.</summary>

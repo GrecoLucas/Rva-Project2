@@ -391,7 +391,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
 ### Phase 1: Settings, game flow and trash spawner (done)
 - `Core/GameSettings.cs`: settings saved in PlayerPrefs:
   - trash amount: Few / Normal / Lots = 24 / 36 / 48;
-  - residents: 0 / 10 / 20;
+  - residents: 0 / 4 / 8 (it was 0 / 10 / 20 until the Phase 3 playtest);
   - tutorial, hints, smooth turn and vignette.
 - `Core/GameFlow.cs`: states Menu → Tutorial → Playing → Finale → Summary. Restart reloads the scene.
 - `World/TrashSpawner.cs`: one per zone. It spawns its share of the trash at random spawn points, with a weighted, themed prefab list.
@@ -474,7 +474,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - Helpers reserve the item they go for and never take one the player is holding.
 - `People/ResidentManager.cs`: spawns the number of residents set in the menu. About 2 per zone are helpers (with a `NavMeshAgent`); the rest are a cheaper crowd (animations only).
 - The residents use the `City Lit` shader if their textures allow it, so they turn from grey to colour with the city.
-- **Check:** the states change at 25 / 50 / 75 / 100%; resident sorts don't change the player's accuracy; ≥ 72 fps with 20 residents.
+- **Check:** the states change at 25 / 50 / 75 / 100%; resident sorts don't change the player's accuracy; ≥ 72 fps with 8 residents.
 - **What was done:**
   - `People/ResidentSpot.cs`: 24 spots in the scene (`Zone_*/ResidentSpots`), 6 per zone, at the ground-floor shop fronts that face the plaza. 2 per zone are helper spots. At runtime each spot snaps to the NavMesh (up to 3 m), so a resident never stands inside a wall. Balconies are left for the art pass.
   - `People/Resident.cs`: the state machine above. A resident only moves forward through the states.
@@ -484,8 +484,9 @@ All new scripts go in `Assets/_Project/Scripts/`.
     - Celebrating: `emote-yes`, then the helpers stroll within 6 m of their zone; the crowd cheers at its door now and then.
     - Gathering (Finale): everyone walks to a ring 4.5–7.5 m around `Plaza_Center` and cheers.
   - `People/ResidentManager.cs` (`--- Systems/Resident Manager`): on `GameStarted` it spawns `GameSettings.residents` residents, in turn over the four zones, from 14 Kenney models (the women, the men and the worker).
-    - Helpers: 1 per zone with 10 residents, 2 with 20.
-    - Each model is scaled to 1.45–1.75 m and turned 180° (`m_ModelYaw`: the Kenney models face −Z).
+    - Menu options: None / 4 / 8 (`StartMenu.k_ResidentCounts`, default 4). 20 felt crowded in the playtest.
+    - Helpers: 1 per zone (with 4 residents everyone helps; with 8, one per zone helps and the other watches).
+    - Each model is scaled to 1.45–1.75 m. The Kenney models already face +Z, so `m_ModelYawOffset` is 0 (it was `m_ModelYaw` = 180 and they stood with their backs to the player; the field was renamed so the old value in the scene no longer applies).
     - They use `Art/Materials/Kenney/Kenney_MiniCharacters.mat` (City Lit with the Kenney colour map), so they are grey in a grey zone and in colour in a clean one.
     - Every resident has a NavMeshAgent that stays off until it has to walk.
   - `Editor/ResidentAnimatorBuilder.cs` builds `Resources/Residents/ResidentAnimator.controller` the first time the Editor loads it (or from *Arcane Restoration > Build Resident Animator*). It has a Locomotion blend (idle/walk by `Speed`) and the `PickUp` and `Cheer` triggers. It also turns on looping for idle, walk and sprint in `character-male-a.fbx`. The Kenney characters share the same bones, so one controller drives all of them.
@@ -496,6 +497,11 @@ All new scripts go in `Assets/_Project/Scripts/`.
     - "… is getting its colour back. People are peeking out." at 25% (with residents);
     - "The neighbours at … came out to help!" for the first helper;
     - "Everyone is heading to the plaza." at the finale.
+  - **Where to tune** (for whoever edits next):
+    - number of residents: `k_ResidentCounts` in `UI/StartMenu.cs` and the clamp in `Core/GameSettings.cs`;
+    - where they stand: move the `ResidentSpot` objects under `Zone_*/ResidentSpots` (green gizmo = helper spot);
+    - models, height, walk speed, facing: `--- Systems/Resident Manager`;
+    - state thresholds (25 / 50 / 75 / 100%) and wave distance: `Resident.TargetState()` and `k_WaveDistance` in `People/Resident.cs`.
 
 ### Phase 4: Tutorial (2 days)
 - `Tutorial/TutorialSequence.cs` and `UI/TutorialPanel.cs`, in the central plaza with its own can and bins (not counted in any zone). The steps:
@@ -535,7 +541,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
 - Plain quads, not URP decal projectors, to stay cheap on the Quest.
 
 ### Phase 8: Polish, performance and README (1 day)
-- Test on the Quest with 20 residents and 48 items; target ≥ 72 fps. If it falls short: fewer active helpers, character LODs and a lower Animator rate for the crowd.
+- Test on the Quest with 8 residents and 48 items; target ≥ 72 fps. If it falls short: fewer active helpers, character LODs and a lower Animator rate for the crowd.
 - Update this README: flow, menus, credits (Kenney Mini Characters, AI Navigation) and key components.
 
 ---

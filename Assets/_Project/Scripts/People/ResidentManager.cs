@@ -6,7 +6,7 @@ using UnityEngine.AI;
 namespace ArcaneRestoration.People
 {
     /// <summary>
-    /// Creates the residents when the game starts: <see cref="GameSettings.residents"/> of them (0, 10 or 20),
+    /// Creates the residents when the game starts: <see cref="GameSettings.residents"/> of them (0, 4 or 8),
     /// spread over the zones' <see cref="ResidentSpot"/>s. One or two per zone are helpers that come out and sort
     /// trash; the rest are a cheaper crowd that only walks at the finale.
     /// </summary>
@@ -25,8 +25,8 @@ namespace ArcaneRestoration.People
         [SerializeField] Transform m_GatherPoint;
         [Tooltip("Height range of the residents, in metres.")]
         [SerializeField] Vector2 m_Height = new Vector2(1.45f, 1.75f);
-        [Tooltip("Turn applied to the models so that they face their forward axis (the Kenney models face -Z).")]
-        [SerializeField] float m_ModelYaw = 180f;
+        [Tooltip("Turn applied to the models so that they face their forward axis (the Kenney models already face +Z, so 0). Use 180 for models that face -Z.")]
+        [SerializeField] float m_ModelYawOffset;
         [SerializeField] float m_WalkSpeed = 1.3f;
 
         readonly List<Resident> m_Residents = new List<Resident>();
@@ -123,7 +123,7 @@ namespace ArcaneRestoration.People
             var model = Instantiate(prefab, root.transform);
             model.name = prefab.name;
             model.transform.localPosition = Vector3.zero;
-            model.transform.localRotation = Quaternion.Euler(0f, m_ModelYaw, 0f);
+            model.transform.localRotation = Quaternion.Euler(0f, m_ModelYawOffset, 0f);
 
             var renderers = model.GetComponentsInChildren<Renderer>();
             if (m_Material != null)
