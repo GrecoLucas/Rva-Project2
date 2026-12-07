@@ -10,6 +10,8 @@ namespace ArcaneRestoration.World
     [DisallowMultipleComponent]
     public class CleanableZone : MonoBehaviour
     {
+        [Tooltip("Name shown to the player (wrist menu, messages).")]
+        [SerializeField] string m_DisplayName = "Main Street";
         [Tooltip("Name of the matching region in the CityColorMap.")]
         [SerializeField] string m_RegionName = "MainStreet";
         [Tooltip("Speed of the colour transition (colour amount per second).")]
@@ -27,6 +29,8 @@ namespace ArcaneRestoration.World
         public event Action<CleanableZone, float> ThresholdReached;
 
         public string regionName => m_RegionName;
+        /// <summary>Name shown to the player, e.g. "Fountain & Canal".</summary>
+        public string displayName => string.IsNullOrEmpty(m_DisplayName) ? name : m_DisplayName;
         public int total => m_Total;
         public int sorted => m_Sorted;
         /// <summary>Share of the zone's trash already sorted (0 while the zone has no trash yet).</summary>

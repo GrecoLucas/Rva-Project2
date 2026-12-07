@@ -169,7 +169,7 @@ Each change happens **in real time** with particles, animations and colour trans
 - **Smooth turn** with the right thumbstick at 100°/s by default. Snap turn stays available as an option in settings. Pulling the stick back does **not** turn the player around 180° (the XRI turn-around is off).
 - **No jump and no teleport.** Jumping had no use in a flat plaza, and teleport had no valid targets, so it only showed a red arc that fell to the ground.
 - **Turning while levitating:** while the wand holds an item, the right thumbstick's x-axis still turns the player and its y-axis pushes the item away or pulls it closer (`TurnWhileHolding`). The XRI default disables turning during a far grab and uses the x-axis to spin the item, which made it impossible to look around while carrying trash.
-- **Comfort vignette** while moving, which can be turned on or off (planned).
+- **Comfort vignette** while moving and turning, turned on or off in the start menu (`ComfortSettings`).
 - The plaza is bounded, so the player can't walk out of the playable area.
 
 Built on the locomotion providers from the XR Interaction Toolkit Starter Assets.
@@ -178,13 +178,11 @@ Built on the locomotion providers from the XR Interaction Toolkit Starter Assets
 
 ## Menus and widgets
 
-- **Start menu** (world-space): Start, Restart, Settings (turn mode, vignette, dominant hand), Quit.
-- **Wrist HUD:**
-  - active mode;
-  - city cleanliness %;
-  - items sorted;
-  - sorting accuracy %;
-  - per-zone progress.
+- **Start menu** (world-space panel in the central plaza): Start, Tutorial, Trash amount, Residents, Turn (smooth/snap), Comfort vignette, Quit.
+- **Wrist menu** (left controller, shown when it is turned towards the player, or pinned with the left **Menu** button):
+  - progress per zone (bar and `sorted/total`);
+  - items sorted, sorting accuracy %, and what the city cleaned ("The city helped");
+  - a Hints toggle, Restart and Menu.
 - **Hint boards:** one per zone, showing the gesture and the ecopontos legend.
 - **End summary:** total items sorted, accuracy, time, and a before/after of the plaza.
 
@@ -267,6 +265,10 @@ Key components:
 | `GameSettings` | Player options in PlayerPrefs: trash amount, residents, tutorial, hints, turn, vignette |
 | `GameFlow` | Game states (Menu → Tutorial → Playing → Finale → Summary), start and restart |
 | `TrashSpawner` | Spawns a zone's share of the trash at random spawn points, with the zone's themed mix |
+| `MenuRows` | Builds menu rows (button, toggle, dropdown, progress bar, text) at runtime from the VR Template list item prefabs |
+| `StartMenu` | Start menu: start the run and change the settings; only visible in the Menu state |
+| `WristMenu` | Wrist menu on the XRI `HandMenu`: zone progress, stats, hints, restart, menu; pinned with the left Menu button |
+| `ComfortSettings` | Applies smooth/snap turn and the tunneling vignette from `GameSettings` to the rig |
 | `GestureHintBoard` | Shows the looping gesture demo for its zone |
 | `HapticsService` | Haptic patterns (pulse, rumble, double buzz) |
 | `AudioDirector` | Music and ambient layers driven by cleanliness |
@@ -311,8 +313,8 @@ Details for every item are in the [implementation plan](#implementation-plan-nex
 - [ ] Animated residents (idle, wave, walk, pick up, cheer)
 
 ### Phase 4: Experience and UI
-- [ ] Start menu with settings: trash amount, number of residents, tutorial, turn mode, vignette (`StartMenu`)
-- [ ] Wrist menu: progress per zone, stats, hints toggle, restart (`WristMenu`)
+- [x] Start menu with settings: trash amount, number of residents, tutorial, turn mode, vignette (`StartMenu`)
+- [x] Wrist menu: progress per zone, stats, hints toggle, restart (`WristMenu`)
 - [ ] Messages that explain what is happening and what to do next (`MessageFeed`, `GameMessages`)
 - [ ] Tutorial in the central plaza, skippable (`TutorialSequence`, `TutorialPanel`)
 - [ ] Finale: the crowd gathers, raise the wand, wave of light (`FinaleController`, `FinaleGesture`)
@@ -322,7 +324,7 @@ Details for every item are in the [implementation plan](#implementation-plan-nex
 ### Phase 5: Polish and delivery
 - [x] Playtest #1 fixes: smooth turn, turning while levitating, trash cut from 47 to 24
 - [x] Controls cleanup: sprint on A, no 180° turn-around, no jump, no teleport arc
-- [ ] Comfort vignette (XRI `TunnelingVignette`) for movement and turning
+- [x] Comfort vignette (XRI `TunnelingVignette`) for movement and turning
 - [ ] Quest performance: draw calls, baked lighting, LODs, object pooling (stable 72+ fps)
 - [ ] Tune gesture thresholds and telekinesis feel through playtests
 - [ ] Bug fixing
@@ -398,7 +400,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - A zone with no trash yet reports 0% (it used to report 100%), so the plaza stays grey until the trash is spawned.
   - `WasteItem.RecordHome()` stores the spawn position for the safety net.
 
-### Phase 2: Start menu, wrist menu and comfort (2 days)
+### Phase 2: Start menu, wrist menu and comfort (done)
 - Built from the VR Template UI prefabs (`List Item Button / Slider / Toggle / Dropdown`, `Spatial Panel Scroll`).
 - `UI/StartMenu.cs`: a world-space panel over the grey plaza with:
   - Start;
@@ -412,6 +414,13 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - smooth or snap turn through `ControllerInputActionManager.smoothTurnEnabled` (`TurnWhileHolding` already follows it);
   - the Starter Assets `TunnelingVignette` for the comfort vignette.
 - **Check:** every control responds to the ray on the Quest, and the settings take effect right away.
+- **What was done:**
+  - `UI/MenuRows.cs` instantiates the VR Template `List Item Button / Toggle / Dropdown / Slider` prefabs under the content of a `Spatial Panel Scroll`, fills their labels and binds them to `GameSettings`. The slider row is used read-only as a progress bar. Adding an option is one line of code.
+  - `Prefabs/UI/StartMenu.prefab` (`StartMenu` + `MenuRows` + a nested `Spatial Panel Scroll`) stands in the central plaza, 1.5 m in front of the player's spawn. Start calls `GameFlow.StartGame()`, which spawns the trash for the chosen amount. Tutorial and Residents are saved for Phases 3 and 4. The panel hides when the state leaves Menu.
+  - `--- Systems/Game Flow` no longer starts on load (`Auto Start` off): the run starts from the menu. Restart reloads straight into a run; Menu reloads into the start menu.
+  - `Prefabs/UI/WristMenu.prefab` uses the XRI `HandMenu` with the *Hands Interaction Demo* `Menu Controller / Hands Follow Preset` assets. Its palm anchors are the XR Origin controllers, found at runtime through the `XRInputModalityManager`, so the XR Origin prefab is not changed. The left **Menu** button (inline input action, as in `Sprint`) pins the panel 0.5 m in front of the player and unpins it. It refreshes on `ProgressChanged` and `SortAttempted`, not every frame.
+  - `Core/ComfortSettings.cs` (`--- Systems/Comfort Settings`) sets `ControllerInputActionManager.smoothTurnEnabled` on both controllers (`TurnWhileHolding` follows it) and spawns the Starter Assets `TunnelingVignette` under the main camera, with the move, smooth turn and snap turn providers. Both follow `GameSettings.Changed`, so they change right away.
+  - `CleanableZone` has a display name ("Main Street", "Bus Stop & Playground", "Fountain & Canal", "Market Square") for the menus and messages.
 
 ### Phase 2.5: Messages that explain what is happening (1 day)
 - `UI/MessageFeed.cs`: short messages in a panel that lazily follows the player's view. Each has a colour, a sound and a 3–5 s duration. A priority queue and a cooldown keep them from piling up. The tutorial uses the same panel.
@@ -577,13 +586,15 @@ Controls:
 
 ### How to play in the simulator
 
-1. Press Play and click inside the Game view.
+1. Press Play and click inside the Game view. The start menu is in front of you: aim the right controller at it and press the trigger (`T`) on **Start**. Change the trash amount, turn mode or vignette there first if you want.
 2. Look around with the **right mouse button** and walk with `W` `A` `S` `D`.
 3. Aim the wand (right controller) at a piece of trash and **hold `T`** (trigger) to lift it. A label shows what it is and which bin it belongs in.
 4. Push the item away or pull it closer with `I` / `K` (thumbstick y-axis). The thumbstick's x-axis keeps turning the player.
 5. Bring it to the opening of the matching ecoponto: the bin swallows it and the zone gains colour. If the bin is wrong, it spits the item back and the right bin glows.
 
 Hold `Shift` to use the left controller instead.
+
+**Wrist menu:** turn the left controller so its back faces you (as if looking at a watch) and look at it, or press the left controller's **Menu** button to pin the menu in front of you (press it again to put it back on the wrist). Click its Hints toggle, Restart or Menu with the right controller's ray.
 
 ### On the Quest
 1. Switch the build profile to **Android**.
