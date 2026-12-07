@@ -1,0 +1,183 @@
+using System.Collections.Generic;
+using ArcaneRestoration.World;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace ArcaneRestoration.People
+{
+    /// <summary>
+    /// Creates the residents when the game starts: <see cref="GameSettings.residents"/> of them (0, 10 or 20),
+    /// spread over the zones' <see cref="ResidentSpot"/>s. One or two per zone are helpers that come out and sort
+    /// trash; the rest are a cheaper crowd that only walks at the finale.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class ResidentManager : MonoBehaviour
+    {
+        const string k_ControllerResource = "Residents/ResidentAnimator";
+
+        [Tooltip("Character models to pick from (Kenney Mini Characters).")]
+        [SerializeField] GameObject[] m_Characters;
+        [Tooltip("Material for every resident (City Lit with the Kenney colour map), so they turn from grey to colour with the city.")]
+        [SerializeField] Material m_Material;
+        [Tooltip("Idle / walk / pick-up / cheer. Left empty, it is loaded from Resources/" + k_ControllerResource + ".")]
+        [SerializeField] RuntimeAnimatorController m_Controller;
+        [Tooltip("Where everyone gathers at the finale (the central plaza).")]
+        [SerializeField] Transform m_GatherPoint;
+        [Tooltip("Height range of the residents, in metres.")]
+        [SerializeField] Vector2 m_Height = new Vector2(1.45f, 1.75f);
+        [Tooltip("Turn applied to the models so that they face their forward axis (the Kenney models face -Z).")]
+        [SerializeField] float m_ModelYaw = 180f;
+        [SerializeField] float m_WalkSpeed = 1.3f;
+
+        readonly List<Resident> m_Residents = new List<Resident>();
+        bool m_Spawned;
+
+        public IReadOnlyList<Resident> residents => m_Residents;
+
+        void OnEnable() => GameFlow.GameStarted += Spawn;
+
+        void OnDisable() => GameFlow.GameStarted -= Spawn;
+
+        void Start()
+        {
+            if (GameFlow.state == GameState.Playing)
+                Spawn();
+        }
+
+        /// <summary>Creates the residents for the current settings. Only once per scene load.</summary>
+        public void Spawn()
+        {
+            if (m_Spawned)
+                return;
+            m_Spawned = true;
+
+            int count = GameSettings.residents;
+            if (count <= 0)
+                return;
+            if (m_Characters == null || m_Characters.Length == 0)
+            {
+                Debug.LogWarning($"{name}: no character models, no residents.", this);
+                return;
+            }
+            if (m_Controller == null)
+                m_Controller = Resources.Load<RuntimeAnimatorController>(k_ControllerResource);
+            if (m_Controller == null)
+                Debug.LogWarning($"{name}: no animator controller (Arcane Restoration > Build Resident Animator), residents won't animate.", this);
+
+            // Spots by zone: helper spots first, the rest shuffled.
+            var byZone = new Dictionary<CleanableZone, List<ResidentSpot>>();
+            foreach (var spot in FindObjectsByType<ResidentSpot>(FindObjectsInactive.Exclude))
+            {
+                if (spot.zone == null)
+                    continue;
+                if (!byZone.TryGetValue(spot.zone, out var list))
+                    byZone[spot.zone] = list = new List<ResidentSpot>();
+                list.Add(spot);
+            }
+            if (byZone.Count == 0)
+            {
+                Debug.LogWarning($"{name}: no ResidentSpots under the zones, no residents.", this);
+                return;
+            }
+            var zones = new List<CleanableZone>(byZone.Keys);
+            zones.Sort((a, b) => string.CompareOrdinal(a.regionName, b.regionName));
+            foreach (var list in byZone.Values)
+            {
+                Shuffle(list);
+                list.Sort((a, b) => b.canHelp.CompareTo(a.canHelp));
+            }
+
+            int helpersPerZone = Mathf.Max(1, Mathf.RoundToInt(count / 10f));
+            var helpers = new Dictionary<CleanableZone, int>();
+            var characters = new List<GameObject>(m_Characters);
+            Shuffle(characters);
+            Vector3 gather = m_GatherPoint != null ? m_GatherPoint.position : Vector3.zero;
+
+            for (int i = 0, z = 0; i < count; z++)
+            {
+                if (z >= zones.Count * 64)
+                    break;
+                var zone = zones[z % zones.Count];
+                var spots = byZone[zone];
+                if (spots.Count == 0)
+                    continue;
+                var spot = spots[0];
+                spots.RemoveAt(0);
+                helpers.TryGetValue(zone, out int h);
+                bool helper = spot.canHelp && h < helpersPerZone;
+                if (helper)
+                    helpers[zone] = h + 1;
+                var model = characters[i % characters.Count];
+                if (model != null)
+                    m_Residents.Add(Create(i, spot, model, helper, gather));
+                i++;
+            }
+        }
+
+        Resident Create(int index, ResidentSpot spot, GameObject prefab, bool helper, Vector3 gather)
+        {
+            var root = new GameObject($"Resident {index} ({spot.zone.displayName}{(helper ? ", helper" : "")})");
+            root.transform.SetParent(transform, false);
+            root.transform.SetPositionAndRotation(spot.standPosition, spot.facing);
+
+            var model = Instantiate(prefab, root.transform);
+            model.name = prefab.name;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.Euler(0f, m_ModelYaw, 0f);
+
+            var renderers = model.GetComponentsInChildren<Renderer>();
+            if (m_Material != null)
+                foreach (var r in renderers)
+                {
+                    var materials = r.sharedMaterials;
+                    for (int m = 0; m < materials.Length; m++)
+                        materials[m] = m_Material;
+                    r.sharedMaterials = materials;
+                }
+
+            // Scale the model to a person's height.
+            float height = Random.Range(m_Height.x, m_Height.y);
+            if (renderers.Length > 0)
+            {
+                var bounds = renderers[0].bounds;
+                foreach (var r in renderers)
+                    bounds.Encapsulate(r.bounds);
+                if (bounds.size.y > 0.01f)
+                    model.transform.localScale *= height / bounds.size.y;
+            }
+
+            var animator = model.GetComponent<Animator>();
+            if (animator == null)
+                animator = model.AddComponent<Animator>();
+            animator.runtimeAnimatorController = m_Controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+            // Every resident has an agent, off until it needs to walk (only helpers walk before the finale).
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.enabled = false;
+            agent.radius = 0.25f;
+            agent.height = height;
+            agent.speed = m_WalkSpeed * Random.Range(0.9f, 1.1f);
+            agent.angularSpeed = 360f;
+            agent.acceleration = 6f;
+            agent.stoppingDistance = 0.3f;
+            agent.autoBraking = true;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            agent.avoidancePriority = helper ? 40 : 60;
+
+            var resident = root.AddComponent<Resident>();
+            resident.Init(spot, model.transform, animator, helper, gather, height);
+            return resident;
+        }
+
+        static void Shuffle<T>(List<T> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+        }
+    }
+}

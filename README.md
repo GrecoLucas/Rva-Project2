@@ -153,7 +153,7 @@ Each zone (`CleanableZone`) reports a **cleanliness** value from 0 to 1. The `Ci
 | **Lights** | Street lights and shop signs turn on |
 | **Shops** | Shutters open, awnings unfold, windows light up |
 | **Air** | The smog fades and the sky clears |
-| **People** | Pedestrians, cyclists and pigeons return to the plaza |
+| **People** | Residents peek out of their doors, wave, come out to help and celebrate (`Resident`); pedestrians, cyclists and pigeons are planned |
 | **Sound** | Ambient city sounds and music layers fade in as the city improves |
 | **Greenery** (subtle) | Street trees and planters perk up slightly, but nature stays a detail |
 | **Quality of life meter** | A city-wide indicator on the HUD |
@@ -224,8 +224,11 @@ Assets/_Project/
 │   ├── Core/          # Game state, events, settings
 │   ├── Magic/         # Wand, gestures, spells
 │   ├── World/         # Zones, waste, bins, water, city reactions (CityColorMap)
+│   ├── People/        # Residents: spots, state machine, spawner
+│   ├── Editor/        # Editor-only tools (resident animator builder)
 │   └── UI/            # Menus, HUD, hint boards
 ├── Shaders/           # City Lit (grey → colour per zone)
+├── Resources/         # Residents/ResidentAnimator (built by the Editor tool)
 ├── Prefabs/           # Waste/, Ecoponto/, Environment/
 ├── Art/
 │   ├── Models/        # Our own props (exported from ArtSource/)
@@ -270,7 +273,10 @@ Key components:
 | `WristMenu` | Wrist menu on the XRI `HandMenu`: zone progress, stats, hints, restart, menu; pinned with the left Menu button |
 | `ComfortSettings` | Applies smooth/snap turn and the tunneling vignette from `GameSettings` to the rig |
 | `MessageFeed` | Panel that lazily follows the view and shows short messages from a priority queue, with fade, cooldown and sound |
-| `GameMessages` | Chooses the message for each game event (start, zone progress, first wrong sort, idle reminder, clean city) |
+| `GameMessages` | Chooses the message for each game event (start, zone progress, first wrong sort, idle reminder, residents, clean city) |
+| `ResidentSpot` | A shop front where a resident stands; snaps to the NavMesh and marks the helper spots |
+| `Resident` | One resident's state machine (hidden → watching → waving → helping → celebrating → gathering), with head look, wave and carry |
+| `ResidentManager` | Spawns the residents from the menu setting, spreads them over the zones and picks the helpers |
 | `GestureHintBoard` | Shows the looping gesture demo for its zone |
 | `HapticsService` | Haptic patterns (pulse, rumble, double buzz) |
 | `AudioDirector` | Music and ambient layers driven by cleanliness |
@@ -303,7 +309,7 @@ Details for every item are in the [implementation plan](#implementation-plan-nex
 - [x] All four zones playable
 - [x] Fix: trash dropped in the fountain or canal sinks out of sight, and the water never clears (`WaterVolume`, `ZoneWater`)
 - [x] Configurable trash amount (24 / 36 / 48) spawned per zone (`TrashSpawner`, `GameSettings`, `GameFlow`)
-- [ ] Residents who watch from doors and balconies, then come out and help clean (`Resident`, `ResidentManager`, Kenney Mini Characters)
+- [x] Residents who watch from their doors, then come out and help clean (`Resident`, `ResidentManager`, Kenney Mini Characters)
 - [ ] New items with a tip on the label (milk carton, pizza box, broken mirror, aerosol, batteries) and a red **pilhão**
 - [ ] Decorative dirt that fades as each zone gets cleaner (`ZoneDirt`)
 
@@ -312,7 +318,7 @@ Details for every item are in the [implementation plan](#implementation-plan-nex
 - [x] Trash items and ecoponto models
 - [x] Grey→colour per zone (`City Lit` shader + `CityColorMap`)
 - [ ] Lights, shop shutters, clearing smog and a grey sky that clears
-- [ ] Animated residents (idle, wave, walk, pick up, cheer)
+- [x] Animated residents (idle, wave, walk, pick up, cheer)
 
 ### Phase 4: Experience and UI
 - [x] Start menu with settings: trash amount, number of residents, tutorial, turn mode, vignette (`StartMenu`)
@@ -418,7 +424,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
 - **Check:** every control responds to the ray on the Quest, and the settings take effect right away.
 - **What was done:**
   - `UI/MenuRows.cs` instantiates the VR Template `List Item Button / Toggle / Dropdown / Slider` prefabs under the content of a `Spatial Panel Scroll`, fills their labels and binds them to `GameSettings`. The slider row is used read-only as a progress bar. Adding an option is one line of code.
-  - `Prefabs/UI/StartMenu.prefab` (`StartMenu` + `MenuRows` + a nested `Spatial Panel Scroll`) stands in the central plaza, 1.5 m in front of the player's spawn. Start calls `GameFlow.StartGame()`, which spawns the trash for the chosen amount. Tutorial and Residents are saved for Phases 3 and 4. The panel hides when the state leaves Menu.
+  - `Prefabs/UI/StartMenu.prefab` (`StartMenu` + `MenuRows` + a nested `Spatial Panel Scroll`) stands in the central plaza, 1.5 m in front of the player's spawn. Start calls `GameFlow.StartGame()`, which spawns the trash for the chosen amount. Residents is used from Phase 3; Tutorial is saved for Phase 4. The panel hides when the state leaves Menu.
   - `--- Systems/Game Flow` no longer starts on load (`Auto Start` off): the run starts from the menu. Restart reloads straight into a run; Menu reloads into the start menu.
   - `Prefabs/UI/WristMenu.prefab` uses the XRI `HandMenu` with the *Hands Interaction Demo* `Menu Controller / Hands Follow Preset` assets. Its palm anchors are the XR Origin controllers, found at runtime through the `XRInputModalityManager`, so the XR Origin prefab is not changed. The left **Menu** button (inline input action, as in `Sprint`) pins the panel 0.5 m in front of the player and unpins it. It refreshes on `ProgressChanged` and `SortAttempted`, not every frame.
   - `Core/ComfortSettings.cs` (`--- Systems/Comfort Settings`) sets `ControllerInputActionManager.smoothTurnEnabled` on both controllers (`TurnWhileHolding` follows it) and spawns the Starter Assets `TunnelingVignette` under the main camera, with the move, smooth turn and snap turn providers. Both follow `GameSettings.Changed`, so they change right away.
@@ -447,12 +453,12 @@ All new scripts go in `Assets/_Project/Scripts/`.
     - sound through `Feedback`: the new `Sound.MessageInfo` and `Sound.MessageProgress`, added at the end of the enum and using the existing Lift and SortCorrect clips.
   - `GameMessages` (on the same prefab):
     - start: "The city is grey and quiet. Sort the trash to bring it back to life.";
-    - each zone at 25% ("â€¦ is getting its colour back."), 75% ("Almost there: N items left at â€¦") and 100% ("â€¦ is clean!" plus a line for the zone: clear water, the trash pile goneâ€¦);
+    - each zone at 25% ("… is getting its colour back."), 75% ("Almost there: N items left at …") and 100% ("… is clean!" plus a line for the zone: clear water, the trash pile gone…);
     - the first wrong sort of each category (hints on): where that item goes, with one fact about the category. Per-item tips come with Phase 6;
     - 45 s without sorting (hints on): "Still N items left at <zone with the most trash>. Look around its ecoponto.";
-    - the clean city. "Raise your wand" comes with the finale (Phase 5), and the resident lines with Phase 3.
+    - the clean city. "Raise your wand" comes with the finale (Phase 5). The resident lines came with Phase 3.
 
-### Phase 3: Residents (3–4 days)
+### Phase 3: Residents (done)
 - `People/ResidentSpot.cs`: markers at doors, balconies and shop windows, about 6 per zone. Each spot has an exit point and a "can help" flag. The Kenney buildings have no interiors, so the residents stand in openings, not behind glass.
 - `People/Resident.cs`: a state machine driven by its zone's progress.
 
@@ -469,6 +475,27 @@ All new scripts go in `Assets/_Project/Scripts/`.
 - `People/ResidentManager.cs`: spawns the number of residents set in the menu. About 2 per zone are helpers (with a `NavMeshAgent`); the rest are a cheaper crowd (animations only).
 - The residents use the `City Lit` shader if their textures allow it, so they turn from grey to colour with the city.
 - **Check:** the states change at 25 / 50 / 75 / 100%; resident sorts don't change the player's accuracy; ≥ 72 fps with 20 residents.
+- **What was done:**
+  - `People/ResidentSpot.cs`: 24 spots in the scene (`Zone_*/ResidentSpots`), 6 per zone, at the ground-floor shop fronts that face the plaza. 2 per zone are helper spots. At runtime each spot snaps to the NavMesh (up to 3 m), so a resident never stands inside a wall. Balconies are left for the art pass.
+  - `People/Resident.cs`: the state machine above. A resident only moves forward through the states.
+    - Watching: the `head` bone turns toward the player (±70° sideways, −35° / +25° up and down). When the player goes farther around, the whole body turns.
+    - Waving: procedural, on the `arm-right` bone (the pack has no wave clip).
+    - Helping: the helper picks the nearest free item of its zone that it can reach on the NavMesh (not held, floating or reserved by another helper) and reserves it. It walks over, plays `pick-up`, carries the item in front of its chest, and drops it into the right bin with `RecyclingBin.ReceiveFromResident`. If the player grabs the item first, the helper picks another one. Items in the water or out of reach stay for the player.
+    - Celebrating: `emote-yes`, then the helpers stroll within 6 m of their zone; the crowd cheers at its door now and then.
+    - Gathering (Finale): everyone walks to a ring 4.5–7.5 m around `Plaza_Center` and cheers.
+  - `People/ResidentManager.cs` (`--- Systems/Resident Manager`): on `GameStarted` it spawns `GameSettings.residents` residents, in turn over the four zones, from 14 Kenney models (the women, the men and the worker).
+    - Helpers: 1 per zone with 10 residents, 2 with 20.
+    - Each model is scaled to 1.45–1.75 m and turned 180° (`m_ModelYaw`: the Kenney models face −Z).
+    - They use `Art/Materials/Kenney/Kenney_MiniCharacters.mat` (City Lit with the Kenney colour map), so they are grey in a grey zone and in colour in a clean one.
+    - Every resident has a NavMeshAgent that stays off until it has to walk.
+  - `Editor/ResidentAnimatorBuilder.cs` builds `Resources/Residents/ResidentAnimator.controller` the first time the Editor loads it (or from *Arcane Restoration > Build Resident Animator*). It has a Locomotion blend (idle/walk by `Speed`) and the `PickUp` and `Cheer` triggers. It also turns on looping for idle, walk and sprint in `character-male-a.fbx`. The Kenney characters share the same bones, so one controller drives all of them.
+  - Resident sorts: `RecyclingBin.ReceiveFromResident` sorts the item for its zone and counts it in `CityCleanlinessManager.residentSorts` ("The city helped" on the wrist menu), without touching the player's accuracy.
+    - `WasteItem` gained `all`, `reservedBy` and `BeginCarry` / `EndCarry`.
+    - `BinIntake` ignores carried items.
+  - Messages:
+    - "… is getting its colour back. People are peeking out." at 25% (with residents);
+    - "The neighbours at … came out to help!" for the first helper;
+    - "Everyone is heading to the plaza." at the finale.
 
 ### Phase 4: Tutorial (2 days)
 - `Tutorial/TutorialSequence.cs` and `UI/TutorialPanel.cs`, in the central plaza with its own can and bins (not counted in any zone). The steps:

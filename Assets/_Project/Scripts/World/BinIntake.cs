@@ -26,7 +26,7 @@ namespace ArcaneRestoration.World
                 return;
             var body = other.attachedRigidbody;
             var item = body != null ? body.GetComponent<WasteItem>() : other.GetComponentInParent<WasteItem>();
-            if (item != null && !item.isConsumed)
+            if (item != null && !item.isConsumed && !item.isCarried)
                 m_Bin.Receive(item);
         }
     }

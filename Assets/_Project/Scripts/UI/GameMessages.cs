@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ArcaneRestoration.People;
 using ArcaneRestoration.World;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace ArcaneRestoration.UI
 {
     /// <summary>
     /// Picks the text of the <see cref="MessageFeed"/> for each game event: the start, each zone at 25 / 75 / 100%,
-    /// the first wrong sort of each kind, a reminder after a while without sorting, and the clean city.
+    /// the first wrong sort of each kind, a reminder after a while without sorting, the residents, and the clean city.
     /// With hints off, only the progress messages are shown.
     /// </summary>
     [DisallowMultipleComponent]
@@ -18,12 +19,14 @@ namespace ArcaneRestoration.UI
         readonly HashSet<WasteCategory> m_WrongShown = new HashSet<WasteCategory>();
         readonly List<CleanableZone> m_Zones = new List<CleanableZone>();
         float m_LastActivity;
+        bool m_HelpShown;
 
         void OnEnable()
         {
             GameFlow.StateChanged += OnStateChanged;
             CityCleanlinessManager.SortAttempted += OnSortAttempted;
             CityCleanlinessManager.CityCleaned += OnCityCleaned;
+            Resident.StartedHelping += OnResidentHelping;
         }
 
         void OnDisable()
@@ -31,6 +34,7 @@ namespace ArcaneRestoration.UI
             GameFlow.StateChanged -= OnStateChanged;
             CityCleanlinessManager.SortAttempted -= OnSortAttempted;
             CityCleanlinessManager.CityCleaned -= OnCityCleaned;
+            Resident.StartedHelping -= OnResidentHelping;
             foreach (var zone in m_Zones)
                 if (zone != null)
                     zone.ThresholdReached -= OnThresholdReached;
@@ -74,6 +78,8 @@ namespace ArcaneRestoration.UI
 
         void OnStateChanged(GameState state)
         {
+            if (state == GameState.Finale && GameSettings.residents > 0)
+                MessageFeed.Show("Everyone is heading to the plaza.", MessageFeed.Kind.Progress, 2, 4f);
             if (state != GameState.Playing)
                 return;
             m_LastActivity = Time.time;
@@ -88,7 +94,9 @@ namespace ArcaneRestoration.UI
             string name = zone.displayName;
             int left = zone.total - zone.sorted;
             if (Mathf.Approximately(threshold, 0.25f))
-                MessageFeed.Show($"{name} is getting its colour back.", MessageFeed.Kind.Progress, 1, 4f);
+                MessageFeed.Show(GameSettings.residents > 0
+                    ? $"{name} is getting its colour back. People are peeking out."
+                    : $"{name} is getting its colour back.", MessageFeed.Kind.Progress, 1, 4f);
             else if (Mathf.Approximately(threshold, 0.75f))
                 MessageFeed.Show($"Almost there: {left} {Items(left)} left at {name}.", MessageFeed.Kind.Progress, 1, 4f);
             else if (threshold >= 1f)
@@ -104,6 +112,14 @@ namespace ArcaneRestoration.UI
                 return;
             MessageFeed.Show($"{item.displayName} goes in the {item.category.BinName().ToLowerInvariant()}. {Tip(item.category)}",
                 MessageFeed.Kind.Hint, 1, 5f);
+        }
+
+        void OnResidentHelping(Resident resident)
+        {
+            if (m_HelpShown || GameFlow.state != GameState.Playing)
+                return;
+            m_HelpShown = true;
+            MessageFeed.Show($"The neighbours at {resident.zone.displayName} came out to help!", MessageFeed.Kind.Progress, 1, 4f);
         }
 
         void OnCityCleaned()

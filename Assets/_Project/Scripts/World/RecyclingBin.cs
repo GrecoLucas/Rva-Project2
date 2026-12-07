@@ -27,6 +27,8 @@ namespace ArcaneRestoration.World
         Coroutine m_Tint;
 
         public WasteCategory accepts => m_Accepts;
+        /// <summary>Opening of the bin; its forward axis points into the bin.</summary>
+        public Transform mouth => m_Mouth;
 
         void Awake()
         {
@@ -57,6 +59,20 @@ namespace ArcaneRestoration.World
             });
             Tint(Color.white * 1.6f, 0.4f, 1);
             CityCleanlinessManager.ReportSort(item, this, true);
+        }
+
+        /// <summary>
+        /// A resident drops an item it carried into this bin. The item is sorted for its zone, but it counts
+        /// as help (<see cref="CityCleanlinessManager.residentSorts"/>), not for the player's accuracy.
+        /// </summary>
+        public void ReceiveFromResident(WasteItem item)
+        {
+            if (item == null || item.isConsumed)
+                return;
+            Feedback.Play(Feedback.Sound.BinGulp, m_Mouth.position, 0.7f);
+            item.ConsumeInto(m_Mouth, () => Feedback.Sparkle(m_Mouth.position, m_Accepts.BinColour()));
+            Tint(Color.white * 1.6f, 0.4f, 1);
+            CityCleanlinessManager.ReportResidentSort(item);
         }
 
         void Reject(WasteItem item)

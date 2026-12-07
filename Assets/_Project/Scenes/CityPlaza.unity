@@ -1837,6 +1837,7 @@ Transform:
   - {fileID: 2140000013}
   - {fileID: 2140000015}
   - {fileID: 2140000021}
+  - {fileID: 2140000181}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &84220151
@@ -7426,6 +7427,7 @@ Transform:
   - {fileID: 2130698354}
   - {fileID: 2001830140}
   - {fileID: 965909539}
+  - {fileID: 2140000161}
   m_Father: {fileID: 1465380482}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &469938598
@@ -15632,6 +15634,7 @@ Transform:
   - {fileID: 1267521622}
   - {fileID: 1248937219}
   - {fileID: 828132747}
+  - {fileID: 2140000141}
   m_Father: {fileID: 1465380482}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1108004627
@@ -16192,6 +16195,7 @@ Transform:
   - {fileID: 48443343}
   - {fileID: 1612170651}
   - {fileID: 907319914}
+  - {fileID: 2140000101}
   m_Father: {fileID: 1465380482}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1166209932
@@ -24726,6 +24730,7 @@ Transform:
   - {fileID: 2081669287}
   - {fileID: 1366357166}
   - {fileID: 300542664}
+  - {fileID: 2140000121}
   m_Father: {fileID: 1465380482}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1752562292
@@ -29722,6 +29727,10 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1897108577705666065, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
+      propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
+      value: 1801810542
+      objectReference: {fileID: 0}
     - target: {fileID: 5189589918098897512, guid: 3ed683fca6c746bf93ae0652ab863a43, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -29921,6 +29930,1347 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1300000002, guid: d919065f5b8b427ebaa9bf17bc5ff8bc, type: 3}
   m_PrefabInstance: {fileID: 2140000020}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2140000100
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000101}
+  m_Layer: 0
+  m_Name: ResidentSpots
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000101
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000100}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2140000103}
+  - {fileID: 2140000106}
+  - {fileID: 2140000109}
+  - {fileID: 2140000112}
+  - {fileID: 2140000115}
+  - {fileID: 2140000118}
+  m_Father: {fileID: 1166209931}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2140000102
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000103}
+  - component: {fileID: 2140000104}
+  m_Layer: 0
+  m_Name: ResidentSpot 1 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000103
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000102}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.9928, z: 0, w: 0.1196}
+  m_LocalPosition: {x: -2.2, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000101}
+  m_LocalEulerAnglesHint: {x: 0, y: 166.2637, z: 0}
+--- !u!114 &2140000104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000102}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000105
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000106}
+  - component: {fileID: 2140000107}
+  m_Layer: 0
+  m_Name: ResidentSpot 2 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000106
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000105}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.6669, z: 0, w: 0.7451}
+  m_LocalPosition: {x: -9, y: 0, z: -1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000101}
+  m_LocalEulerAnglesHint: {x: 0, y: 83.6598, z: 0}
+--- !u!114 &2140000107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000105}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000108
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000109}
+  - component: {fileID: 2140000110}
+  m_Layer: 0
+  m_Name: ResidentSpot 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000109
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000108}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.9659, z: 0, w: 0.259}
+  m_LocalPosition: {x: 5.2, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000101}
+  m_LocalEulerAnglesHint: {x: 0, y: -149.9816, z: 0}
+--- !u!114 &2140000110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000111
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000112}
+  - component: {fileID: 2140000113}
+  m_Layer: 0
+  m_Name: ResidentSpot 4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000112
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000111}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.9459, z: 0, w: 0.3245}
+  m_LocalPosition: {x: -7, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000101}
+  m_LocalEulerAnglesHint: {x: 0, y: 142.125, z: 0}
+--- !u!114 &2140000113
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000111}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000114
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000115}
+  - component: {fileID: 2140000116}
+  m_Layer: 0
+  m_Name: ResidentSpot 5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000115
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000114}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.4719, z: 0, w: 0.8817}
+  m_LocalPosition: {x: -9, y: 0, z: -6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000101}
+  m_LocalEulerAnglesHint: {x: 0, y: 56.3099, z: 0}
+--- !u!114 &2140000116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000117
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000118}
+  - component: {fileID: 2140000119}
+  m_Layer: 0
+  m_Name: ResidentSpot 6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000118
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000117}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.9966, z: 0, w: 0.0825}
+  m_LocalPosition: {x: 1.5, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000101}
+  m_LocalEulerAnglesHint: {x: 0, y: -170.5377, z: 0}
+--- !u!114 &2140000119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000117}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000120
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000121}
+  m_Layer: 0
+  m_Name: ResidentSpots
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000121
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000120}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2140000123}
+  - {fileID: 2140000126}
+  - {fileID: 2140000129}
+  - {fileID: 2140000132}
+  - {fileID: 2140000135}
+  - {fileID: 2140000138}
+  m_Father: {fileID: 1752562291}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2140000122
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000123}
+  - component: {fileID: 2140000124}
+  m_Layer: 0
+  m_Name: ResidentSpot 1 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000122}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.9879, z: 0, w: 0.1552}
+  m_LocalPosition: {x: -2.9, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000121}
+  m_LocalEulerAnglesHint: {x: 0, y: 162.1399, z: 0}
+--- !u!114 &2140000124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000122}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000125
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000126}
+  - component: {fileID: 2140000127}
+  m_Layer: 0
+  m_Name: ResidentSpot 2 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000126
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000125}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.9908, z: 0, w: 0.1351}
+  m_LocalPosition: {x: 2.5, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000121}
+  m_LocalEulerAnglesHint: {x: 0, y: -164.4759, z: 0}
+--- !u!114 &2140000127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000128
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000129}
+  - component: {fileID: 2140000130}
+  m_Layer: 0
+  m_Name: ResidentSpot 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000129
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000128}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.9459, z: 0, w: 0.3245}
+  m_LocalPosition: {x: -7, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000121}
+  m_LocalEulerAnglesHint: {x: 0, y: 142.125, z: 0}
+--- !u!114 &2140000130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000128}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000131
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000132}
+  - component: {fileID: 2140000133}
+  m_Layer: 0
+  m_Name: ResidentSpot 4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000132
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000131}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.926, z: 0, w: 0.3775}
+  m_LocalPosition: {x: 8.8, y: 0, z: 9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000121}
+  m_LocalEulerAnglesHint: {x: 0, y: -135.6437, z: 0}
+--- !u!114 &2140000133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000134
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000135}
+  - component: {fileID: 2140000136}
+  m_Layer: 0
+  m_Name: ResidentSpot 5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000135
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000134}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.5414, z: 0, w: 0.8408}
+  m_LocalPosition: {x: 11, y: 0, z: -5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000121}
+  m_LocalEulerAnglesHint: {x: 0, y: -65.556, z: 0}
+--- !u!114 &2140000136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000134}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000137
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000138}
+  - component: {fileID: 2140000139}
+  m_Layer: 0
+  m_Name: ResidentSpot 6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000138
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000137}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.8191, z: 0, w: 0.5737}
+  m_LocalPosition: {x: 11, y: 0, z: 4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000121}
+  m_LocalEulerAnglesHint: {x: 0, y: -109.9831, z: 0}
+--- !u!114 &2140000139
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000140
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000141}
+  m_Layer: 0
+  m_Name: ResidentSpots
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000141
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000140}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2140000143}
+  - {fileID: 2140000146}
+  - {fileID: 2140000149}
+  - {fileID: 2140000152}
+  - {fileID: 2140000155}
+  - {fileID: 2140000158}
+  m_Father: {fileID: 1108004626}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2140000142
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000143}
+  - component: {fileID: 2140000144}
+  m_Layer: 0
+  m_Name: ResidentSpot 1 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000143
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000142}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.8742, z: 0, w: 0.4856}
+  m_LocalPosition: {x: -9, y: 0, z: 5.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000141}
+  m_LocalEulerAnglesHint: {x: 0, y: 121.8908, z: 0}
+--- !u!114 &2140000144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000145
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000146}
+  - component: {fileID: 2140000147}
+  m_Layer: 0
+  m_Name: ResidentSpot 2 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000146
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000145}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071, z: 0, w: 0.7071}
+  m_LocalPosition: {x: -9, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000141}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!114 &2140000147
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000148
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000149}
+  - component: {fileID: 2140000150}
+  m_Layer: 0
+  m_Name: ResidentSpot 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000149
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000148}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.4618, z: 0, w: 0.887}
+  m_LocalPosition: {x: -9, y: 0, z: -6.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000141}
+  m_LocalEulerAnglesHint: {x: 0, y: 55.008, z: 0}
+--- !u!114 &2140000150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000148}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000151
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000152}
+  - component: {fileID: 2140000153}
+  m_Layer: 0
+  m_Name: ResidentSpot 4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000152
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000151}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.2898, z: 0, w: 0.9571}
+  m_LocalPosition: {x: -6, y: 0, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000141}
+  m_LocalEulerAnglesHint: {x: 0, y: 33.6901, z: 0}
+--- !u!114 &2140000153
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000154
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000155}
+  - component: {fileID: 2140000156}
+  m_Layer: 0
+  m_Name: ResidentSpot 5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000155
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000154}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.1552, z: 0, w: 0.9879}
+  m_LocalPosition: {x: 2.9, y: 0, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000141}
+  m_LocalEulerAnglesHint: {x: 0, y: -17.8601, z: 0}
+--- !u!114 &2140000156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000157
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000158}
+  - component: {fileID: 2140000159}
+  m_Layer: 0
+  m_Name: ResidentSpot 6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000158
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000157}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.3404, z: 0, w: 0.9403}
+  m_LocalPosition: {x: 7.5, y: 0, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000141}
+  m_LocalEulerAnglesHint: {x: 0, y: -39.8056, z: 0}
+--- !u!114 &2140000159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000160
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000161}
+  m_Layer: 0
+  m_Name: ResidentSpots
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000161
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000160}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2140000163}
+  - {fileID: 2140000166}
+  - {fileID: 2140000169}
+  - {fileID: 2140000172}
+  - {fileID: 2140000175}
+  - {fileID: 2140000178}
+  m_Father: {fileID: 469938597}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2140000162
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000163}
+  - component: {fileID: 2140000164}
+  m_Layer: 0
+  m_Name: ResidentSpot 1 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000163
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000162}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.8408, z: 0, w: 0.5414}
+  m_LocalPosition: {x: 11, y: 0, z: 5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000161}
+  m_LocalEulerAnglesHint: {x: 0, y: -114.444, z: 0}
+--- !u!114 &2140000164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000162}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000165
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000166}
+  - component: {fileID: 2140000167}
+  m_Layer: 0
+  m_Name: ResidentSpot 2 (helper)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000166
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000165}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.6743, z: 0, w: 0.7384}
+  m_LocalPosition: {x: 11, y: 0, z: -1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000161}
+  m_LocalEulerAnglesHint: {x: 0, y: -84.8056, z: 0}
+--- !u!114 &2140000167
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000165}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 1
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000168
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000169}
+  - component: {fileID: 2140000170}
+  m_Layer: 0
+  m_Name: ResidentSpot 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000169
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000168}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.2669, z: 0, w: 0.9637}
+  m_LocalPosition: {x: -5.4, y: 0, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000161}
+  m_LocalEulerAnglesHint: {x: 0, y: 30.9638, z: 0}
+--- !u!114 &2140000170
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000168}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000171
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000172}
+  - component: {fileID: 2140000173}
+  m_Layer: 0
+  m_Name: ResidentSpot 4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000172
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000171}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.0825, z: 0, w: 0.9966}
+  m_LocalPosition: {x: 1.5, y: 0, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000161}
+  m_LocalEulerAnglesHint: {x: 0, y: -9.4623, z: 0}
+--- !u!114 &2140000173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000174
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000175}
+  - component: {fileID: 2140000176}
+  m_Layer: 0
+  m_Name: ResidentSpot 5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000175
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000174}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.3245, z: 0, w: 0.9459}
+  m_LocalPosition: {x: 7, y: 0, z: -9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000161}
+  m_LocalEulerAnglesHint: {x: 0, y: -37.875, z: 0}
+--- !u!114 &2140000176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000177
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000178}
+  - component: {fileID: 2140000179}
+  m_Layer: 0
+  m_Name: ResidentSpot 6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000177}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.4812, z: 0, w: 0.8766}
+  m_LocalPosition: {x: 11, y: 0, z: -7}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2140000161}
+  m_LocalEulerAnglesHint: {x: 0, y: -57.5288, z: 0}
+--- !u!114 &2140000179
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000177}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f0fe78e2d145728b95358060ff2d01, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentSpot
+  m_CanHelp: 0
+  m_ExitOffset: {x: 0, y: 0, z: 1.5}
+  m_SnapDistance: 3
+--- !u!1 &2140000180
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2140000181}
+  - component: {fileID: 2140000182}
+  m_Layer: 0
+  m_Name: Resident Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2140000181
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000180}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 82531050}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2140000182
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140000180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 771d8cf6a0fc493cb2a682bdb1b46763, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ArcaneRestoration.People.ResidentManager
+  m_Characters:
+  - {fileID: 919132149155446097, guid: 877f5e486eeb9f44d84674f6b9586fb5, type: 3}
+  - {fileID: 919132149155446097, guid: af08ef029db28b34d86605cc93e7bfdc, type: 3}
+  - {fileID: 919132149155446097, guid: 4af746a248ea36c4baaa4e08c08ef51b, type: 3}
+  - {fileID: 919132149155446097, guid: 1c5216f17460a2648bafa6bee9823fa1, type: 3}
+  - {fileID: 919132149155446097, guid: 503a48ac829d5a247ba0536f9982f5e8, type: 3}
+  - {fileID: 919132149155446097, guid: f4820cdfd190bd147b680213ee9798c3, type: 3}
+  - {fileID: 919132149155446097, guid: 015f83c647564024ca77977f3e7f014c, type: 3}
+  - {fileID: 919132149155446097, guid: 5e81cc1c9a43cdf4c907cd319f61a0eb, type: 3}
+  - {fileID: 919132149155446097, guid: 1886e3b42a938f949a1be78df1fae586, type: 3}
+  - {fileID: 919132149155446097, guid: e77631d934766fd468175e1ebb1c0f7a, type: 3}
+  - {fileID: 919132149155446097, guid: 59ee52822099b944088a54e1356cf23b, type: 3}
+  - {fileID: 919132149155446097, guid: c5f2ddd934fa8114590e85a40aeba6e4, type: 3}
+  - {fileID: 919132149155446097, guid: 8bf45cf0e990d3a4d8623aa0bf7166ce, type: 3}
+  - {fileID: 919132149155446097, guid: 48e4fdcad78f24a409386f6f47ef01a8, type: 3}
+  m_Material: {fileID: 2100000, guid: ef5d5c62f426458a9f80766c9463d042, type: 2}
+  m_Controller: {fileID: 0}
+  m_GatherPoint: {fileID: 1314228572}
+  m_Height: {x: 1.45, y: 1.75}
+  m_ModelYaw: 180
+  m_WalkSpeed: 1.3
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
