@@ -42,7 +42,11 @@ Phases 0 to 5 and 7 are done. The game can be played from start to finish:
 - residents who peek out, wave and help clean; animals, park children, graffiti, rain and the bus;
 - the finale: everyone forms a circle around the plaza, facing the player, and celebrates; then the summary, "The change starts with you".
 
-What is left is Phase 8: the README, the credits and the video. The plan for each phase is in [Implementation plan](#implementation-plan-next-phase).
+What is left is Phase 8 (team names, report and video) and the open issue below. The plan for each phase is in [Implementation plan](#implementation-plan-next-phase).
+
+**Open issue: no sound on the Quest** (test of 8 Dec 2026, build from the Phases 4–7 work). No sound plays at all. Nothing in the project's audio changed: the six SFX clips are in the build (27 KB), the `Feedback` clips are still set on `--- Systems/Feedback`, the audio settings are the same and the rig camera keeps its `AudioListener`. Check first:
+1. the headset volume, and whether another app has sound;
+2. if it is still silent, connect the Quest over USB, play, and read the log (`adb logcat -s Unity`) for audio errors.
 
 | Phase | What | Status | Who |
 |---|---|---|---|
@@ -170,8 +174,11 @@ Only the wand and the magic are fantastical. The city itself is a real, contempo
 Start menu
    │
    ▼
-Grey, dirty, silent plaza
-   │   hint boards near each zone teach its gesture
+Tutorial (optional, skippable): walk, turn, lift the can, push/pull, sort it
+   │   a child cheers: "People are watching you. Clean up the city!"
+   ▼
+Grey, dirty, silent plaza, with rats, birds, graffiti and rain
+   │
    ▼
 Clean the four zones, in any order
    │   cleanliness rises → colour, lights and people return
@@ -291,6 +298,16 @@ Each zone (`CleanableZone`) reports a **cleanliness** value from 0 to 1. The `Ci
 
 Each change happens **in real time** with particles, animations and colour transitions, so every action has a visible consequence.
 
+### The living city (animals, park, rain, bus)
+
+Children enter the cleaned park at 100% zone cleanliness, when residents are enabled. Three smaller characters walk in and chase a ball on the meadow. Animal defaults are three birds and two rats per zone, two cockroaches per prop (up to 14 per zone), and two pets per zone.
+
+Light rain starts over the plaza and fades smoothly with total city cleanliness, stopping at 100%. The rain volume follows the player and drops stop on static roofs and ground.
+
+Residents alternate between reserved bench seats and visits to the market. Market residents work behind the stalls, and the animator uses the existing sitting clip. At 75% total cleanliness, a city bus starts a route along the eastern street and pauses by the park. Stone paths link the central plaza to the four zones, with additional lawns beside the park and streets. If the player falls into a water volume, the water safety system returns them to a nearby dry, unobstructed NavMesh point.
+
+Grass fills the remaining ground between paths throughout the plaza, with paved clearances around water, stalls, bins, benches and the bus shelter. Bench positions are prepared before static batching. Rats startled within 2.5 m run to a reachable sewer grate and disappear there. Pigeons and crows within 2.3 m take flight away from the player, including while landing.
+
 ---
 
 ## Navigation
@@ -310,12 +327,14 @@ Built on the locomotion providers from the XR Interaction Toolkit Starter Assets
 ## Menus and widgets
 
 - **Start menu** (world-space panel in the central plaza): Start, Tutorial, Trash amount, Residents, Turn (smooth/snap), Comfort vignette, Quit.
+- **Tutorial panel** (floats in front of the view during the tutorial): "Step n of 6", the step text with the Quest input and the simulator key, and Skip.
 - **Wrist menu** (left controller, shown when it is turned towards the player, or pinned with the left **Menu** button):
   - progress per zone (bar and `sorted/total`);
   - items sorted, sorting accuracy %, and what the city cleaned ("The city helped");
   - a Hints toggle, Restart and Menu.
-- **Hint boards:** one per zone, showing the gesture and the ecopontos legend.
-- **End summary:** total items sorted, accuracy, time, and a before/after of the plaza.
+- **Message feed** (follows the view): what is happening and what to do next.
+- **Bin hints:** with hints on, the matching bins pulse in their colour for the first three sorts.
+- **End summary** (floats in front of the player): "The change starts with you", the time, items sorted by the player and by the neighbours, accuracy, graffiti washed, one recycling fact, Play again and Menu.
 
 Built with world-space uGUI canvases + XR Interaction Toolkit UI interaction.
 
@@ -326,10 +345,10 @@ Built with world-space uGUI canvases + XR Interaction Toolkit UI interaction.
 | Criterion | How the project answers it |
 |---|---|
 | **Interaction (8 pts)** | Gesture-based magic instead of buttons: telekinesis, circle whirlwind, aim-and-sweep water stream. A circle finale where the whole city turns to the player. Sorting with feedback. Haptics on the controller |
-| **Modeling & Animation (5 pts)** | Our own Blender models (trash items, ecopontos, fountain, canal, market stalls, bus shelter, playground) plus Kenney city kits (credited). Grey→colour transformation, opening shutters, returning people, all reacting to the player |
-| **Creativity (5 pts)** | Magic in a real modern city, combined with a recycling message. The before/after of the plaza is the visual highlight |
+| **Modeling & Animation (5 pts)** | Our own Blender models (trash items, ecopontos, fountain, canal, market stalls, bus shelter, playground) plus Kenney city kits (credited). Grey→colour transformation, animated residents, children and animals, all reacting to the player |
+| **Creativity (5 pts)** | Magic in a real modern city, combined with a recycling message. The before/after of the plaza is the visual highlight, and the whole city gathers around the player at the end: "The change starts with you" |
 | **Navigation** | Smooth locomotion + snap/smooth turn, comfort vignette |
-| **Menus & widgets** | Start menu, wrist HUD, hint boards, end summary |
+| **Menus & widgets** | Start menu with settings, tutorial panel, wrist menu, message feed, end summary |
 
 ---
 
@@ -699,7 +718,11 @@ All new scripts go in `Assets/_Project/Scripts/`.
 
 ### Phase 8: README, credits and video
 - The frame rate on the Quest is fine, so no performance work is planned.
-- Final README pass, the team names and the video.
+- Still to do:
+  - find why there is no sound on the Quest (see [Where we are](#where-we-are));
+  - the team names in [Team](#team);
+  - the report and the video.
+- Optional, if there is time: music and ambient sound that follow the cleanliness, and the lights, shop shutters and clearing sky of Phase 3.
 
 ---
 
@@ -790,13 +813,15 @@ Controls:
 
 ### How to play in the simulator
 
-1. Press Play and click inside the Game view. The start menu is in front of you: aim the right controller at it and press the trigger (`T`) on **Start**. Change the trash amount, turn mode or vignette there first if you want.
+1. Press Play and click inside the Game view. The start menu is in front of you: aim the right controller at it and press the trigger (`T`) on **Start**. Change the trash amount, turn mode or vignette there first if you want. With **Tutorial** on, the six tutorial steps come first (or press **Skip**).
 2. Look around with the **right mouse button** and walk with `W` `A` `S` `D`.
 3. Aim the wand (right controller) at a piece of trash and **hold `T`** (trigger) to lift it. A label shows what it is and which bin it belongs in.
 4. Push the item away or pull it closer with `I` / `K` (thumbstick y-axis). The thumbstick's x-axis keeps turning the player.
 5. Bring it to the opening of the matching ecoponto: the bin swallows it and the zone gains colour. If the bin is wrong, it spits the item back and the right bin glows.
 
 Hold `Shift` to use the left controller instead.
+
+When every zone is clean, the residents, children and pets form a circle around the plaza and celebrate, and the summary opens in front of you. For a quick test of the finale, choose **Trash amount: Minimal** and **Residents: 8**.
 
 **Wrist menu:** turn the left controller so its back faces you (as if looking at a watch) and look at it, or press the left controller's **Menu** button to pin the menu in front of you (press it again to put it back on the wrist). Click its Hints toggle, Restart or Menu with the right controller's ray.
 
@@ -828,11 +853,3 @@ All other props are made by the team (see [Custom models](#custom-models)).
 *Team members: TBD*
 
 Course: **RVA (Virtual and Augmented Reality)**, Master at FEUP.
-
-Children enter the cleaned park at 100% zone cleanliness, when residents are enabled. Three smaller characters walk in and chase a ball on the meadow. Animal defaults are three birds and two rats per zone, two cockroaches per prop (up to 14 per zone), and two pets per zone.
-
-Light rain starts over the plaza and fades smoothly with total city cleanliness, stopping at 100%. The rain volume follows the player and drops stop on static roofs and ground.
-
-Residents alternate between reserved bench seats and visits to the market. Market residents work behind the stalls, and the animator uses the existing sitting clip. At 75% total cleanliness, a city bus starts a route along the eastern street and pauses by the park. Stone paths link the central plaza to the four zones, with additional lawns beside the park and streets. If the player falls into a water volume, the water safety system returns them to a nearby dry, unobstructed NavMesh point.
-
-Grass fills the remaining ground between paths throughout the plaza, with paved clearances around water, stalls, bins, benches and the bus shelter. Bench positions are prepared before static batching. Rats startled within 2.5 m run to a reachable sewer grate and disappear there. Pigeons and crows within 2.3 m take flight away from the player, including while landing.
