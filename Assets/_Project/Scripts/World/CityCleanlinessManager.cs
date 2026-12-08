@@ -49,6 +49,20 @@ namespace ArcaneRestoration.World
             }
         }
 
+        public static float trashProgress
+        {
+            get
+            {
+                int total = 0, sorted = 0;
+                foreach (var zone in s_Zones)
+                {
+                    total += zone.total;
+                    sorted += zone.sorted;
+                }
+                return total == 0 ? 0f : (float)sorted / total;
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {

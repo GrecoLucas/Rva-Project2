@@ -9,8 +9,6 @@ namespace ArcaneRestoration.World
     {
         [Tooltip("Number of rats spawned per zone.")]
         [SerializeField, Range(0, 8)] int m_RatsPerZone = 2;
-        [Tooltip("Zone cleanliness (0-1) at which the zone's rats flee and disappear.")]
-        [SerializeField, Range(0.1f, 1f)] float m_FleeThreshold = 0.5f;
         [Tooltip("Distance at which the player startles a rat.")]
         [SerializeField] float m_ScareDistance = 2.5f;
 
@@ -78,12 +76,12 @@ namespace ArcaneRestoration.World
                 go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
                 var rat = go.AddComponent<Rat>();
-                if (!SewerDrain.TryFindReachable(go.GetComponent<NavMeshAgent>(), out var sewer))
+                if (!SewerDrain.TryFindReachable(go.GetComponent<NavMeshAgent>(), out _))
                 {
                     Destroy(go);
                     continue;
                 }
-                rat.Init(zone, items, m_FleeThreshold, m_ScareDistance, sewer);
+                rat.Init(zone, items, m_ScareDistance);
                 m_Rats.Add(rat);
             }
         }

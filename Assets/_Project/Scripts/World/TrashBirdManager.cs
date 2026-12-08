@@ -62,9 +62,6 @@ namespace ArcaneRestoration.World
             {
                 WasteItem anchor = items[i % items.Length];
                 BirdKind kind = (i + zoneIndex) % 3 == 0 ? BirdKind.Crow : BirdKind.Pigeon;
-                float t = m_BirdsPerZone <= 1 ? 0.5f : (float)i / (m_BirdsPerZone - 1);
-                float threshold = Mathf.Lerp(0.18f, 0.92f, t);
-
                 Vector3 anchorPos = anchor.transform.position;
                 Vector3 outward = new Vector3(anchorPos.x, 0f, anchorPos.z);
                 if (outward.sqrMagnitude < 0.25f)
@@ -86,7 +83,7 @@ namespace ArcaneRestoration.World
 
                 float delay = i * Random.Range(0.25f, 0.55f) + zoneIndex * 0.15f;
                 var bird = go.AddComponent<TrashBird>();
-                bird.Init(kind, zone, items, threshold, delay);
+                bird.Init(kind, zone, items, delay);
                 m_Birds.Add(bird);
             }
         }

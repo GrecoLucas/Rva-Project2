@@ -5,11 +5,14 @@ namespace ArcaneRestoration.World
 {
     public class PlazaGround : MonoBehaviour
     {
+        const float k_GrassHeight = .171f;
+
         readonly List<Vector3> m_Vertices = new List<Vector3>();
         readonly List<int>[] m_Triangles = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
         readonly List<Material> m_Materials = new List<Material>();
         readonly List<Mesh> m_Meshes = new List<Mesh>();
         readonly List<Bounds> m_Clearances = new List<Bounds>();
+        LawnBlooms m_Blooms;
         struct PathSegment
         {
             public Vector2 start;
@@ -204,9 +207,45 @@ namespace ArcaneRestoration.World
                 var center = new Vector2(column * size, row * size);
                 if (DistanceInsideGrass(center) < -.58f)
                     continue;
-                Tile(center, size * .5f, size * .5f, 3, .171f, 0f, DistanceInsideGrass);
+                Tile(center, size * .5f, size * .5f, 3, k_GrassHeight, 0f, DistanceInsideGrass);
             }
         }
+
+        void Update()
+        {
+            float progress = CityCleanlinessManager.trashProgress;
+            if (m_Blooms == null && progress > 0f)
+                PlantLawnFlowers();
+            m_Blooms?.Update(progress);
+        }
+
+        void PlantLawnFlowers()
+        {
+            m_Blooms = new LawnBlooms(transform);
+            var meadow = FindAnyObjectByType<ParkMeadow>();
+            const float spacing = 2.5f;
+            for (int row = -8; row <= 8; row++)
+            for (int column = -8; column <= 8; column++)
+            {
+                var center = new Vector2(column * spacing, row * spacing);
+                var spot = center + Random.insideUnitCircle * (spacing * .4f);
+                if (!CanPlant(spot, meadow))
+                {
+                    spot = center;
+                    if (!CanPlant(spot, meadow))
+                        continue;
+                }
+
+                // Stagger the first blooms across the plaza so they appear in several lawns at once.
+                const int bloomStages = 8;
+                int stage = ((row + 8) * 3 + column + 8) % bloomStages;
+                float threshold = stage == 0 ? .001f : (stage + Random.Range(-.5f, .5f)) / bloomStages;
+                m_Blooms.Add(new Vector3(spot.x, k_GrassHeight, spot.y), threshold, isFlower: true);
+            }
+        }
+
+        bool CanPlant(Vector2 spot, ParkMeadow meadow) =>
+            DistanceInsideGrass(spot) > .15f && (meadow == null || !meadow.ContainsLawn(spot));
 
         static Material Material(Color color) => new Material(Shader.Find("Arcane Restoration/City Lit")) { color = color };
 

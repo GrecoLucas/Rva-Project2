@@ -29,6 +29,8 @@ namespace ArcaneRestoration.World
         public string displayName => string.IsNullOrEmpty(m_DisplayName) ? name : m_DisplayName;
         public int total => m_Total;
         public int sorted => m_Sorted;
+        public int remainingTrash => m_Total - m_Sorted;
+        public float trashProgress => m_Total == 0 ? 0f : (float)m_Sorted / m_Total;
         public float cleaningTotal => m_Total + m_Graffiti.Count;
         public float cleanedAmount
         {

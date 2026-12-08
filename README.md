@@ -306,7 +306,11 @@ Light rain starts over the plaza and fades smoothly with total city cleanliness,
 
 Residents alternate between reserved bench seats and visits to the market. Market residents work behind the stalls, and the animator uses the existing sitting clip. At 75% total cleanliness, a city bus starts a route along the eastern street and pauses by the park. Stone paths link the central plaza to the four zones, with additional lawns beside the park and streets. If the player falls into a water volume, the water safety system returns them to a nearby dry, unobstructed NavMesh point.
 
-Grass fills the remaining ground between paths throughout the plaza, with paved clearances around water, stalls, bins, benches and the bus shelter. Bench positions are prepared before static batching. Rats startled within 2.5 m run to a reachable sewer grate and disappear there. Pigeons and crows within 2.3 m take flight away from the player, including while landing.
+Grass fills the remaining ground between paths throughout the plaza, with paved clearances around water, stalls, bins, benches and the bus shelter. Flowers grow across the plaza lawns and park meadow as players sort trash. Bench positions are prepared before static batching. Rats startled within 2.5 m run into a reachable sewer grate. Pigeons and crows within 2.3 m take flight away from the player, including while landing. Rats and birds begin returning after 8–12 seconds away if there is still trash in their zone. When the last piece is sorted, they leave for the rest of the run.
+
+A wooden box at the park entrance supplies strands of lights. Grab a strand with the wand and bring it close to a prop to decorate it. Lights wrap around trees and park shrubs, street lights receive wreaths, and the inner plaza lamps get evergreen garlands with illuminated gold stars. You can also decorate the benches, market stalls, central monument and both rims of the fountain. The box supplies another strand after each placement.
+
+The plaza gradually shifts from daylight to blue dusk between 65% and 96% cleanliness. The glow around installed bulbs grows stronger as daylight fades and stays visible through the finale.
 
 ---
 

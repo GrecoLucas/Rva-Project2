@@ -34,7 +34,8 @@ namespace ArcaneRestoration.World
 
         CleanableZone m_Zone;
         readonly List<WasteItem> m_ZoneItems = new List<WasteItem>();
-        float m_FlyAwayThreshold = 0.5f;
+        Vector3 m_ArrivalPosition;
+        Quaternion m_ArrivalRotation;
 
         State m_State = State.FlyingToTrash;
         WasteItem m_TargetItem;
@@ -91,13 +92,14 @@ namespace ArcaneRestoration.World
                 m_Zone.ProgressChanged -= OnZoneProgressChanged;
         }
 
-        public void Init(BirdKind kind, CleanableZone zone, IEnumerable<WasteItem> items, float flyAwayThreshold, float initialDelay = 0f)
+        public void Init(BirdKind kind, CleanableZone zone, IEnumerable<WasteItem> items, float initialDelay = 0f)
         {
             if (m_Zone != null)
                 m_Zone.ProgressChanged -= OnZoneProgressChanged;
 
             m_Zone = zone;
-            m_FlyAwayThreshold = flyAwayThreshold;
+            m_ArrivalPosition = transform.position;
+            m_ArrivalRotation = transform.rotation;
             m_WingPhase = Random.Range(0f, Mathf.PI * 2f);
             m_PeckPhase = Random.Range(0f, Mathf.PI * 2f);
             m_GlideClock = Random.Range(0f, 1.2f);
@@ -114,19 +116,15 @@ namespace ArcaneRestoration.World
             if (m_Zone != null)
                 m_Zone.ProgressChanged += OnZoneProgressChanged;
 
-            if (ShouldFlyAway())
+            if (zone.remainingTrash == 0)
             {
-                m_State = State.Gone;
-                gameObject.SetActive(false);
+                LeaveOrWait();
                 return;
             }
 
             if (initialDelay > 0.01f)
             {
-                m_DelayTimer = initialDelay;
-                m_State = State.WaitingToArrive;
-                if (m_BodyPivot != null)
-                    m_BodyPivot.gameObject.SetActive(false);
+                WaitToArrive(initialDelay);
                 return;
             }
 
@@ -135,36 +133,44 @@ namespace ArcaneRestoration.World
 
         void BeginInitialFlight()
         {
-            if (m_BodyPivot != null)
+            transform.SetPositionAndRotation(m_ArrivalPosition, m_ArrivalRotation);
+            transform.localScale = m_BaseScale;
+            if (TryFlyToNextTrash(1.4f))
                 m_BodyPivot.gameObject.SetActive(true);
-            if (!TryFlyToNextTrash(1.4f))
+            else
+                WaitToArrive(2f);
+        }
+
+        void WaitToArrive(float delay)
+        {
+            m_DelayTimer = delay;
+            m_State = State.WaitingToArrive;
+            m_BodyPivot.gameObject.SetActive(false);
+        }
+
+        void LeaveOrWait()
+        {
+            if (m_Zone.remainingTrash == 0)
             {
                 m_State = State.Gone;
                 gameObject.SetActive(false);
             }
+            else
+                WaitToArrive(Random.Range(8f, 12f));
         }
 
         void OnZoneProgressChanged(CleanableZone zone)
         {
-            if (m_State == State.FlyingAway || m_State == State.Gone)
+            if (zone.remainingTrash > 0 || m_State == State.FlyingAway || m_State == State.Gone)
                 return;
-            if (ShouldFlyAway())
+            if (m_State == State.WaitingToArrive)
+                LeaveOrWait();
+            else
                 BeginFlyingAway();
         }
 
-        bool ShouldFlyAway()
-        {
-            if (m_Zone != null && m_Zone.progress >= m_FlyAwayThreshold)
-                return true;
-
-            for (int i = 0; i < m_ZoneItems.Count; i++)
-            {
-                WasteItem item = m_ZoneItems[i];
-                if (item != null && item.gameObject.activeInHierarchy && !item.isHeld)
-                    return false;
-            }
-            return true;
-        }
+        static bool CanLandNear(WasteItem item) =>
+            item != null && item.gameObject.activeInHierarchy && !item.isHeld && !item.isCarried && !item.isConsumed;
 
         void Update()
         {
@@ -184,13 +190,10 @@ namespace ArcaneRestoration.World
                     m_DelayTimer -= Time.deltaTime;
                     if (m_DelayTimer <= 0f)
                     {
-                        if (ShouldFlyAway())
-                        {
-                            m_State = State.Gone;
-                            gameObject.SetActive(false);
-                            return;
-                        }
-                        BeginInitialFlight();
+                        if (m_Zone.remainingTrash == 0)
+                            LeaveOrWait();
+                        else
+                            BeginInitialFlight();
                     }
                     return;
 
@@ -258,13 +261,7 @@ namespace ArcaneRestoration.World
                 m_BankAngle = 0f;
                 transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-                if (ShouldFlyAway())
-                {
-                    BeginFlyingAway();
-                    return;
-                }
-
-                if (m_TargetItem == null || !m_TargetItem.gameObject.activeInHierarchy || m_TargetItem.isHeld)
+                if (!CanLandNear(m_TargetItem))
                 {
                     if (!TryFlyToNextTrash(1.2f))
                         BeginFlyingAway();
@@ -281,19 +278,13 @@ namespace ArcaneRestoration.World
 
         void UpdateEating()
         {
-            if (ShouldFlyAway())
-            {
-                BeginFlyingAway();
-                return;
-            }
-
-            bool targetLost = m_TargetItem == null || !m_TargetItem.gameObject.activeInHierarchy || m_TargetItem.isHeld;
+            bool targetLost = !CanLandNear(m_TargetItem);
             m_EatTimer -= Time.deltaTime;
 
             if (targetLost || m_EatTimer <= 0f)
             {
                 m_Hopping = false;
-                if (ShouldFlyAway() || !TryFlyToNextTrash(1f))
+                if (!TryFlyToNextTrash(1f))
                     BeginFlyingAway();
                 return;
             }
@@ -368,10 +359,7 @@ namespace ArcaneRestoration.World
             }
 
             if (m_FleeElapsed >= m_FleeDuration)
-            {
-                m_State = State.Gone;
-                gameObject.SetActive(false);
-            }
+                LeaveOrWait();
         }
 
         bool TryFlyToNextTrash(float arcHeight)
@@ -382,7 +370,7 @@ namespace ArcaneRestoration.World
             for (int i = 0; i < m_ZoneItems.Count; i++)
             {
                 WasteItem item = m_ZoneItems[i];
-                if (item == null || !item.gameObject.activeInHierarchy || item.isHeld)
+                if (!CanLandNear(item))
                     continue;
                 if (!item.isFloating)
                     groundCandidates.Add(item);

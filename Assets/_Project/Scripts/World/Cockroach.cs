@@ -93,7 +93,7 @@ namespace ArcaneRestoration.World
             if (m_Zone != null)
                 m_Zone.ProgressChanged += OnZoneProgressChanged;
 
-            if (m_Zone != null && m_Zone.progress >= m_VanishThreshold)
+            if (zone != null && (zone.remainingTrash == 0 || zone.progress >= m_VanishThreshold))
             {
                 m_State = State.Gone;
                 gameObject.SetActive(false);
@@ -108,7 +108,7 @@ namespace ArcaneRestoration.World
         {
             if (m_State == State.Fleeing || m_State == State.Gone)
                 return;
-            if (zone.progress >= m_VanishThreshold)
+            if (zone.remainingTrash == 0 || zone.progress >= m_VanishThreshold)
             {
                 m_State = State.Fleeing;
                 m_StateTimer = 1.1f;

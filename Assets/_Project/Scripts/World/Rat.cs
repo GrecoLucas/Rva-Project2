@@ -7,11 +7,9 @@ namespace ArcaneRestoration.World
     [DisallowMultipleComponent]
     public class Rat : MonoBehaviour
     {
-        enum State { Patrolling, Sniffing, Fleeing, EnteringSewer, Gone }
+        enum State { Patrolling, Sniffing, Fleeing, EnteringSewer, WaitingInSewer, Gone }
 
         [Header("Behaviour")]
-        [Tooltip("Zone cleanliness (0-1) at which the rat flees and disappears.")]
-        [SerializeField, Range(0.1f, 1f)] float m_FleeThreshold = 0.5f;
         [Tooltip("Patrol speed while scurrying between trash items (m/s).")]
         [SerializeField] float m_PatrolSpeed = 1.9f;
         [Tooltip("Flee speed when scared or when the zone gets clean (m/s).")]
@@ -71,15 +69,13 @@ namespace ArcaneRestoration.World
                 m_Zone.ProgressChanged -= OnZoneProgressChanged;
         }
 
-        public void Init(CleanableZone zone, IEnumerable<WasteItem> items, float fleeThreshold, float scareDistance, Vector3 fleeTarget)
+        public void Init(CleanableZone zone, IEnumerable<WasteItem> items, float scareDistance)
         {
             if (m_Zone != null)
                 m_Zone.ProgressChanged -= OnZoneProgressChanged;
 
             m_Zone = zone;
-            m_FleeThreshold = fleeThreshold;
             m_ScareDistance = scareDistance;
-            m_FleeTarget = fleeTarget;
 
             m_ZoneItems.Clear();
             if (items != null)
@@ -90,10 +86,9 @@ namespace ArcaneRestoration.World
             if (m_Zone != null)
                 m_Zone.ProgressChanged += OnZoneProgressChanged;
 
-            if (m_Zone != null && m_Zone.progress >= m_FleeThreshold)
+            if (zone.remainingTrash == 0)
             {
-                m_State = State.Gone;
-                gameObject.SetActive(false);
+                Disappear();
                 return;
             }
 
@@ -103,14 +98,23 @@ namespace ArcaneRestoration.World
 
         void OnZoneProgressChanged(CleanableZone zone)
         {
-            if (m_State == State.Fleeing || m_State == State.EnteringSewer || m_State == State.Gone)
+            if (zone.remainingTrash > 0)
                 return;
-            if (zone.progress >= m_FleeThreshold)
+            if (m_State == State.WaitingInSewer)
+                Disappear();
+            else if (m_State == State.Patrolling || m_State == State.Sniffing)
                 BeginFleeing();
         }
 
         void Update()
         {
+            if (m_State == State.WaitingInSewer)
+            {
+                m_StateTimer -= Time.deltaTime;
+                if (m_StateTimer <= 0f)
+                    TryReturnFromSewer();
+                return;
+            }
             if (m_State == State.Gone)
                 return;
 
@@ -161,8 +165,14 @@ namespace ArcaneRestoration.World
                     transform.localScale = m_BaseScale * (1f - progress * .8f);
                     if (m_StateTimer <= 0f)
                     {
-                        m_State = State.Gone;
-                        gameObject.SetActive(false);
+                        if (m_Zone.remainingTrash == 0)
+                            Disappear();
+                        else
+                        {
+                            m_State = State.WaitingInSewer;
+                            m_StateTimer = Random.Range(8f, 12f);
+                            m_BodyPivot.gameObject.SetActive(false);
+                        }
                         return;
                     }
                     break;
@@ -173,15 +183,54 @@ namespace ArcaneRestoration.World
 
         bool CheckPlayerProximity()
         {
-            if (m_StartleCooldown > 0f || Camera.main == null)
-                return false;
-            Vector3 diff = transform.position - Camera.main.transform.position;
-            diff.y = 0f;
-            if (diff.sqrMagnitude >= m_ScareDistance * m_ScareDistance)
+            if (m_StartleCooldown > 0f || !PlayerIsNear(transform.position))
                 return false;
             m_StartleCooldown = 1f;
             BeginFleeing();
             return m_State == State.Fleeing;
+        }
+
+        bool PlayerIsNear(Vector3 position)
+        {
+            Camera camera = Camera.main;
+            if (camera == null)
+                return false;
+            Vector3 offset = position - camera.transform.position;
+            offset.y = 0f;
+            return offset.sqrMagnitude < m_ScareDistance * m_ScareDistance;
+        }
+
+        void TryReturnFromSewer()
+        {
+            if (m_Zone.remainingTrash == 0)
+            {
+                Disappear();
+                return;
+            }
+
+            m_StateTimer = 2f;
+            if (!NavMesh.SamplePosition(m_FleeTarget, out var hit, 1f, NavMesh.AllAreas) || PlayerIsNear(hit.position))
+                return;
+
+            transform.position = hit.position;
+            transform.localScale = m_BaseScale;
+            m_Agent.enabled = true;
+            if (!m_Agent.isOnNavMesh)
+            {
+                m_Agent.enabled = false;
+                return;
+            }
+
+            m_Agent.stoppingDistance = 0.25f;
+            m_State = State.Patrolling;
+            PickNextTrashTarget(false);
+            m_BodyPivot.gameObject.SetActive(true);
+        }
+
+        void Disappear()
+        {
+            m_State = State.Gone;
+            gameObject.SetActive(false);
         }
 
         void PickNextTrashTarget(bool startled)
@@ -198,7 +247,7 @@ namespace ArcaneRestoration.World
             for (int i = 0; i < m_ZoneItems.Count; i++)
             {
                 var item = m_ZoneItems[i];
-                if (item != null && item.gameObject.activeInHierarchy && !item.isHeld)
+                if (item != null && item.gameObject.activeInHierarchy && !item.isHeld && !item.isCarried && !item.isConsumed)
                     candidates.Add(item);
             }
 
@@ -229,8 +278,13 @@ namespace ArcaneRestoration.World
         {
             if (!SewerDrain.TryFindReachable(m_Agent, out var drain))
             {
-                m_State = State.Patrolling;
-                PickNextTrashTarget(true);
+                if (m_Zone.remainingTrash == 0)
+                    Disappear();
+                else
+                {
+                    m_State = State.Patrolling;
+                    PickNextTrashTarget(true);
+                }
                 return;
             }
             m_FleeTarget = drain;
