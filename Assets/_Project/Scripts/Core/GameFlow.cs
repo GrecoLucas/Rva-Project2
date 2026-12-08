@@ -86,6 +86,17 @@ namespace ArcaneRestoration
             }
         }
 
+        /// <summary>The Start button: plays the tutorial first when it is on in the settings, otherwise starts the game.</summary>
+        public void StartRun()
+        {
+            if (m_Started || state == GameState.Tutorial)
+                return;
+            if (GameSettings.tutorial)
+                SetState(GameState.Tutorial);
+            else
+                StartGame();
+        }
+
         public void StartGame()
         {
             if (m_Started)

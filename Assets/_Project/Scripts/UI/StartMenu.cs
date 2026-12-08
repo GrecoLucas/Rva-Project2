@@ -78,7 +78,7 @@ namespace ArcaneRestoration.UI
         void OnStart()
         {
             if (GameFlow.instance != null)
-                GameFlow.instance.StartGame();
+                GameFlow.instance.StartRun();
             else
                 Debug.LogWarning($"{nameof(StartMenu)}: no {nameof(GameFlow)} in the scene.", this);
         }
