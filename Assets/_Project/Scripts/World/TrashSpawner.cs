@@ -30,6 +30,9 @@ namespace ArcaneRestoration.World
         [SerializeField] List<Entry> m_Prefabs = new List<Entry>();
         [Tooltip("Parent of the spawn points. Each child is one possible place.")]
         [SerializeField] Transform m_SpawnPoints;
+
+        /// <summary>Parent of the spawn points (each child is a place where trash can appear).</summary>
+        public Transform spawnPoints => m_SpawnPoints;
         [Tooltip("Most items of the same prefab in this zone (ignored if there aren't enough kinds).")]
         [SerializeField, Min(1)] int m_MaxSameType = 3;
 
