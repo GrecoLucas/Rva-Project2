@@ -45,6 +45,10 @@ namespace ArcaneRestoration.World
         Transform m_TailPivot;
         readonly Transform[] m_Legs = new Transform[4];
 
+        Vector3? m_GatherSlot;
+        float m_NextHop;
+        float m_HopTime = -1f;
+
         void OnDestroy()
         {
             if (m_Zone != null)
@@ -92,6 +96,14 @@ namespace ArcaneRestoration.World
                 SetHidden(true);
         }
 
+        /// <summary>The pet's place in the finale circle (<see cref="FinaleCircle"/>).</summary>
+        public void GatherAt(Vector3 slot)
+        {
+            m_GatherSlot = slot;
+            if (m_State == State.Gathering && m_Agent != null && m_Agent.isOnNavMesh)
+                m_Agent.SetDestination(slot);
+        }
+
         void SetHidden(bool hidden)
         {
             m_State = hidden ? State.Hidden : State.Roaming;
@@ -110,14 +122,20 @@ namespace ArcaneRestoration.World
                 return;
             if (m_State == State.Hidden)
                 Appear();
+            transform.localScale = m_BaseScale;
 
             m_State = State.Gathering;
             if (m_Agent != null && m_Agent.isOnNavMesh)
             {
-                Vector2 offset = Random.insideUnitCircle * 3.5f;
-                Vector3 raw = m_GatherPoint + new Vector3(offset.x, 0f, offset.y);
-                if (NavMesh.SamplePosition(raw, out NavMeshHit hit, 5f, NavMesh.AllAreas))
-                    m_Agent.SetDestination(hit.position);
+                if (m_GatherSlot.HasValue)
+                    m_Agent.SetDestination(m_GatherSlot.Value);
+                else
+                {
+                    Vector2 offset = Random.insideUnitCircle * 3.5f;
+                    Vector3 raw = m_GatherPoint + new Vector3(offset.x, 0f, offset.y);
+                    if (NavMesh.SamplePosition(raw, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                        m_Agent.SetDestination(hit.position);
+                }
             }
         }
 
@@ -168,7 +186,14 @@ namespace ArcaneRestoration.World
 
                 case State.Gathering:
                     if (m_Agent.isOnNavMesh && !m_Agent.pathPending && m_Agent.remainingDistance <= m_Agent.stoppingDistance + 0.2f)
-                        FacePlayerIfNear();
+                    {
+                        FacePlayer();
+                        if (FinaleCircle.celebrating && Time.time >= m_NextHop)
+                        {
+                            m_HopTime = 0f;
+                            m_NextHop = Time.time + Random.Range(1.5f, 3f);
+                        }
+                    }
                     break;
             }
 
@@ -186,6 +211,17 @@ namespace ArcaneRestoration.World
                 Quaternion targetRot = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, 180f * Time.deltaTime);
             }
+        }
+
+        void FacePlayer()
+        {
+            if (Camera.main == null)
+                return;
+            Vector3 toPlayer = Camera.main.transform.position - transform.position;
+            toPlayer.y = 0f;
+            if (toPlayer.sqrMagnitude > 0.1f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                    Quaternion.LookRotation(toPlayer.normalized, Vector3.up), 180f * Time.deltaTime);
         }
 
         void PickNextRoamTarget()
@@ -235,6 +271,17 @@ namespace ArcaneRestoration.World
                 for (int i = 0; i < 4; i++)
                     if (m_Legs[i] != null)
                         m_Legs[i].localRotation = Quaternion.identity;
+            }
+
+            if (m_HopTime >= 0f)
+            {
+                // A happy hop in the finale circle.
+                m_HopTime += Time.deltaTime;
+                float k = m_HopTime / 0.45f;
+                if (k >= 1f)
+                    m_HopTime = -1f;
+                else
+                    m_BodyPivot.localPosition = new Vector3(0f, baseBodyY + Mathf.Sin(k * Mathf.PI) * 0.14f, 0f);
             }
 
             if (m_HeadPivot != null)

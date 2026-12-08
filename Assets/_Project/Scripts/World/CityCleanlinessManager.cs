@@ -18,6 +18,25 @@ namespace ArcaneRestoration.World
         public static bool cityCleaned { get; private set; }
         public static IReadOnlyList<CleanableZone> zones => s_Zones;
 
+        /// <summary>Time.time when the run started (set by <see cref="ResetRun"/>).</summary>
+        public static float runStartTime { get; private set; }
+        static float s_RunEndTime = -1f;
+
+        /// <summary>Seconds from the start of the run until the city was clean (or until now).</summary>
+        public static float runDuration => (s_RunEndTime >= 0f ? s_RunEndTime : Time.time) - runStartTime;
+
+        /// <summary>Graffiti washed clean, over all zones.</summary>
+        public static int graffitiWashed
+        {
+            get
+            {
+                int washed = 0;
+                foreach (var z in s_Zones)
+                    washed += z.graffitiTotal - z.graffitiRemaining;
+                return washed;
+            }
+        }
+
         public static float accuracy => correctSorts + wrongSorts == 0 ? 1f : (float)correctSorts / (correctSorts + wrongSorts);
 
         public static float progress
@@ -46,6 +65,8 @@ namespace ArcaneRestoration.World
             wrongSorts = 0;
             residentSorts = 0;
             cityCleaned = false;
+            runStartTime = Time.time;
+            s_RunEndTime = -1f;
         }
 
         public static void ReportResidentSort(WasteItem item) => residentSorts++;
@@ -70,6 +91,7 @@ namespace ArcaneRestoration.World
             if (!cityCleaned && AllZonesClean())
             {
                 cityCleaned = true;
+                s_RunEndTime = Time.time;
                 CityCleaned?.Invoke();
             }
         }

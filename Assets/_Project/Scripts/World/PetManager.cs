@@ -14,6 +14,8 @@ namespace ArcaneRestoration.World
         [SerializeField, Range(0, 4)] int m_PetsPerZone = 2;
 
         readonly List<Pet> m_Pets = new List<Pet>();
+
+        public IReadOnlyList<Pet> pets => m_Pets;
         bool m_Spawned;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

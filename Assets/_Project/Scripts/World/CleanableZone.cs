@@ -40,6 +40,7 @@ namespace ArcaneRestoration.World
                 return amount;
             }
         }
+        public int graffitiTotal => m_Graffiti.Count;
         public int graffitiRemaining => m_Graffiti.FindAll(g => g.progress < 1f).Count;
         public float progress => cleaningTotal == 0 ? 0f : cleanedAmount / cleaningTotal;
 

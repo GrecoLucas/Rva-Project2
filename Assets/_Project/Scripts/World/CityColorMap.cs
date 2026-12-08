@@ -43,6 +43,20 @@ namespace ArcaneRestoration.World
 
         public IReadOnlyList<Region> regions => m_Regions;
 
+        /// <summary>Colour amount for the places outside every zone (the finale fills it to 1).</summary>
+        public float outsideColour
+        {
+            get => m_OutsideColour;
+            set
+            {
+                value = Mathf.Clamp01(value);
+                if (Mathf.Approximately(value, m_OutsideColour))
+                    return;
+                m_OutsideColour = value;
+                m_Dirty = true;
+            }
+        }
+
         public void SetRegionColour(string regionName, float colour)
         {
             foreach (var region in m_Regions)

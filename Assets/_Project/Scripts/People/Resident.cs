@@ -74,10 +74,15 @@ namespace ArcaneRestoration.People
         float m_WaveWeight;
         float m_CarryWeight;
         bool m_Turning;
+        Vector3? m_GatherSlot;
+        bool m_InCircle;
 
         public ResidentState state { get; private set; } = ResidentState.Hidden;
         public bool isHelper => m_Helper;
         public CleanableZone zone => m_Zone;
+
+        /// <summary>The resident's place in the finale circle (<see cref="FinaleCircle"/>).</summary>
+        public void GatherAt(Vector3 slot) => m_GatherSlot = slot;
 
         public void Init(ResidentSpot spot, Transform model, Animator animator, bool helper, Vector3 gatherPoint, float height)
         {
@@ -467,12 +472,13 @@ namespace ArcaneRestoration.People
             m_WaveWeight = Mathf.MoveTowards(m_WaveWeight, waving ? 1f : 0f, dt * 3f);
             m_CarryWeight = Mathf.MoveTowards(m_CarryWeight, m_Carried != null ? 1f : 0f, dt * 4f);
 
-            if (!walking && !m_Busy && distance > 0.5f && distance < k_LookDistance)
+            // In the finale circle the body always turns to the player; otherwise only when the head can't follow.
+            if (!walking && !m_Busy && distance > 0.5f && (m_InCircle || distance < k_LookDistance))
             {
                 float angle = Vector3.SignedAngle(transform.forward, toPlayer, Vector3.up);
-                if (Mathf.Abs(angle) > 60f)
+                if (Mathf.Abs(angle) > (m_InCircle ? 8f : 60f))
                     m_Turning = true;
-                else if (Mathf.Abs(angle) < 10f)
+                else if (Mathf.Abs(angle) < (m_InCircle ? 2f : 10f))
                     m_Turning = false;
                 if (m_Turning)
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(toPlayer), 150f * dt);
@@ -677,22 +683,34 @@ namespace ArcaneRestoration.People
 
         IEnumerator GatherRoutine()
         {
-            yield return new WaitForSeconds(Random.Range(0f, 1.5f));
+            yield return new WaitForSeconds(Random.Range(0.2f, 1.2f));
             if (EnableAgent())
             {
-                for (int attempt = 0; attempt < 6; attempt++)
-                {
-                    Vector3 p = m_GatherPoint + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(4.5f, 7.5f);
-                    if (!NavMesh.SamplePosition(p, out var hit, 2f, NavMesh.AllAreas))
-                        continue;
-                    yield return WalkTo(hit.position, 45f);
-                    break;
-                }
+                if (m_GatherSlot.HasValue)
+                    yield return WalkTo(m_GatherSlot.Value, 45f, null, 0.4f);
+                else
+                    for (int attempt = 0; attempt < 6; attempt++)
+                    {
+                        Vector3 p = m_GatherPoint + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(4.5f, 7.5f);
+                        if (!NavMesh.SamplePosition(p, out var hit, 2f, NavMesh.AllAreas))
+                            continue;
+                        yield return WalkTo(hit.position, 45f);
+                        break;
+                    }
             }
-            FaceTowards(m_GatherPoint);
-            Cheer();
-            yield return new WaitForSeconds(Random.Range(3f, 6f));
-            yield return StrollRoutine();
+            // In the circle: face the player (Update keeps turning) and cheer with the others once it celebrates.
+            m_InCircle = true;
+            if (m_Camera != null)
+                FaceTowards(m_Camera.position);
+            float giveUp = Time.time + 20f;
+            while (!FinaleCircle.celebrating && Time.time < giveUp)
+                yield return new WaitForSeconds(0.2f);
+            yield return new WaitForSeconds(Random.Range(0f, 0.4f));
+            while (true)
+            {
+                Cheer();
+                yield return new WaitForSeconds(Random.Range(2f, 4f));
+            }
         }
 
         void Cheer()

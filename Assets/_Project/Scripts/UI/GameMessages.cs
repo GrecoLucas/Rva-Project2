@@ -100,8 +100,10 @@ namespace ArcaneRestoration.UI
 
         void OnStateChanged(GameState state)
         {
-            if (state == GameState.Finale && GameSettings.residents > 0)
-                MessageFeed.Show("Everyone is heading to the plaza.", MessageFeed.Kind.Progress, 2, 4f);
+            if (state == GameState.Finale)
+                MessageFeed.Show("Everyone is gathering in the plaza. Join them!", MessageFeed.Kind.Progress, 2, 5f);
+            if (state == GameState.Summary)
+                MessageFeed.Show("The change starts with you.", MessageFeed.Kind.Progress, 3, 6f);
             if (state != GameState.Playing)
                 return;
             m_LastActivity = Time.time;

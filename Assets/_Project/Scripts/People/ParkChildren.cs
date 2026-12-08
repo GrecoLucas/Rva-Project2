@@ -14,6 +14,8 @@ namespace ArcaneRestoration.People
             public NavMeshAgent agent;
             public Animator animator;
             public bool arrived;
+            public Vector3? slot;
+            public float nextCheer;
         }
 
         static readonly int SpeedId = Animator.StringToHash("Speed");
@@ -28,6 +30,34 @@ namespace ArcaneRestoration.People
         Vector3 m_BallStart;
         Vector3 m_BallEnd;
         float m_KickTime = 1f;
+        bool m_Gathering;
+
+        /// <summary>Number of children in the park (they join the finale circle).</summary>
+        public int count => m_Children.Count;
+
+        public Transform ChildTransform(int index) =>
+            index >= 0 && index < m_Children.Count && m_Children[index].agent != null ? m_Children[index].agent.transform : null;
+
+        /// <summary>Stops the ball game and walks the child to its place in the finale circle (<see cref="FinaleCircle"/>).</summary>
+        public void GatherAt(int index, Vector3 slot)
+        {
+            if (index < 0 || index >= m_Children.Count)
+                return;
+            if (!m_Gathering)
+            {
+                m_Gathering = true;
+                StopAllCoroutines();
+                if (m_Ball != null)
+                    m_Ball.gameObject.SetActive(false);
+            }
+            var child = m_Children[index];
+            child.slot = slot;
+            if (child.agent != null && child.agent.isOnNavMesh)
+            {
+                child.agent.speed = 1.6f;
+                child.agent.SetDestination(slot);
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -46,6 +76,11 @@ namespace ArcaneRestoration.People
 
         void Update()
         {
+            if (m_Gathering)
+            {
+                UpdateGathering();
+                return;
+            }
             if (!m_Started && m_Zone != null && m_Zone.progress >= 1f && GameSettings.residents > 0
                 && m_Residents != null && GameFlow.state != GameState.Menu)
             {
@@ -72,6 +107,33 @@ namespace ArcaneRestoration.People
                 {
                     KickBall(child);
                     break;
+                }
+            }
+        }
+
+        void UpdateGathering()
+        {
+            var camera = Camera.main;
+            foreach (var child in m_Children)
+            {
+                if (child.agent == null || !child.agent.isOnNavMesh)
+                    continue;
+                if (child.animator != null)
+                    child.animator.SetFloat(SpeedId, child.agent.velocity.magnitude, .15f, Time.deltaTime);
+                if (!child.slot.HasValue || child.agent.pathPending || child.agent.remainingDistance > child.agent.stoppingDistance + .2f)
+                    continue;
+                if (camera != null)
+                {
+                    Vector3 look = camera.transform.position - child.agent.transform.position;
+                    look.y = 0f;
+                    if (look.sqrMagnitude > 1e-4f)
+                        child.agent.transform.rotation = Quaternion.RotateTowards(child.agent.transform.rotation,
+                            Quaternion.LookRotation(look), 240f * Time.deltaTime);
+                }
+                if (FinaleCircle.celebrating && Time.time >= child.nextCheer && child.animator != null)
+                {
+                    child.animator.SetTrigger(CheerId);
+                    child.nextCheer = Time.time + Random.Range(2f, 3.5f);
                 }
             }
         }
