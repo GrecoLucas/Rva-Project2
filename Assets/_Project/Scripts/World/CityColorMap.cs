@@ -4,12 +4,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// Owns the world-space colour map read by the "Arcane Restoration/City Lit" shader.
-    /// Each region (one per zone) has a colour amount from 0 (grey, polluted) to 1 (full colour).
-    /// Regions are painted into a small texture with soft edges, so neighbouring zones blend smoothly
-    /// and every zone regains its colour on its own, visible from anywhere in the city.
-    /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
     public class CityColorMap : MonoBehaviour
@@ -49,7 +43,6 @@ namespace ArcaneRestoration.World
 
         public IReadOnlyList<Region> regions => m_Regions;
 
-        /// <summary>Sets the colour amount (0..1) of a region by name.</summary>
         public void SetRegionColour(string regionName, float colour)
         {
             foreach (var region in m_Regions)
@@ -91,7 +84,6 @@ namespace ArcaneRestoration.World
 
         void OnDisable()
         {
-            // Fall back to "everything in colour" so the art is never stuck grey without the map.
             Shader.SetGlobalTexture(ColorMapId, Texture2D.whiteTexture);
         }
 

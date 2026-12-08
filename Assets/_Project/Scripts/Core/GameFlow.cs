@@ -1,5 +1,6 @@
 using System;
 using ArcaneRestoration.World;
+using ArcaneRestoration.Magic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -7,16 +8,10 @@ namespace ArcaneRestoration
 {
     public enum GameState { Menu, Tutorial, Playing, Finale, Summary }
 
-    /// <summary>
-    /// Runs the game from the start menu to the end: Menu → Tutorial → Playing → Finale → Summary.
-    /// Restarting reloads the scene and goes straight back into the game.
-    /// </summary>
     [DisallowMultipleComponent]
     public class GameFlow : MonoBehaviour
     {
-        /// <summary>Raised whenever the state changes.</summary>
         public static event Action<GameState> StateChanged;
-        /// <summary>Raised once per run, right before play starts. Spawners create the trash here.</summary>
         public static event Action GameStarted;
 
         public static GameFlow instance { get; private set; }
@@ -27,7 +22,8 @@ namespace ArcaneRestoration
         [Tooltip("Start playing as soon as the scene loads, without a menu.")]
         [SerializeField] bool m_AutoStart = true;
 
-        bool m_Started;
+        [SerializeField, HideInInspector] bool m_Started;
+        [SerializeField, HideInInspector] GameState m_CurrentState = GameState.Playing;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -51,7 +47,14 @@ namespace ArcaneRestoration
             state = GameState.Menu;
         }
 
-        void OnEnable() => CityCleanlinessManager.CityCleaned += OnCityCleaned;
+        void OnEnable()
+        {
+            if (instance == null)
+                instance = this;
+            if (instance == this && m_Started)
+                state = m_CurrentState;
+            CityCleanlinessManager.CityCleaned += OnCityCleaned;
+        }
 
         void OnDisable() => CityCleanlinessManager.CityCleaned -= OnCityCleaned;
 
@@ -74,18 +77,26 @@ namespace ArcaneRestoration
             }
         }
 
-        /// <summary>Resets the counters, spawns the trash and starts playing. Only works once per scene load.</summary>
+        void Update()
+        {
+            if (state == GameState.Playing)
+            {
+                WaterJet.EnsureAvailable();
+                Core.PlayerWaterSafety.EnsureAvailable();
+            }
+        }
+
         public void StartGame()
         {
             if (m_Started)
                 return;
             m_Started = true;
             CityCleanlinessManager.ResetRun();
+            WaterJet.EnsureAvailable();
             GameStarted?.Invoke();
             SetState(GameState.Playing);
         }
 
-        /// <summary>Reloads the plaza and starts a new run straight away.</summary>
         [ContextMenu("Restart")]
         public void Restart()
         {
@@ -93,17 +104,16 @@ namespace ArcaneRestoration
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        /// <summary>Reloads the plaza and shows the start menu.</summary>
         public void BackToMenu()
         {
             s_StartImmediately = false;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        /// <summary>Moves to another state (used by the tutorial, finale and summary).</summary>
         public void SetState(GameState next)
         {
             state = next;
+            m_CurrentState = next;
             StateChanged?.Invoke(next);
         }
 

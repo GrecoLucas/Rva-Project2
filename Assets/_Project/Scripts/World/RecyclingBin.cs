@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// An ecoponto that accepts one <see cref="WasteCategory"/>.
-    /// Correct items are swallowed; wrong items are pushed back out and the right bin of the set glows.
-    /// </summary>
     [DisallowMultipleComponent]
     public class RecyclingBin : MonoBehaviour
     {
@@ -27,7 +23,6 @@ namespace ArcaneRestoration.World
         Coroutine m_Tint;
 
         public WasteCategory accepts => m_Accepts;
-        /// <summary>Opening of the bin; its forward axis points into the bin.</summary>
         public Transform mouth => m_Mouth;
 
         void Awake()
@@ -39,7 +34,6 @@ namespace ArcaneRestoration.World
                 m_Renderers = GetComponentsInChildren<Renderer>();
         }
 
-        /// <summary>Called by the <see cref="BinIntake"/> when a waste item reaches the opening.</summary>
         public void Receive(WasteItem item)
         {
             if (item.category == m_Accepts)
@@ -61,10 +55,6 @@ namespace ArcaneRestoration.World
             CityCleanlinessManager.ReportSort(item, this, true);
         }
 
-        /// <summary>
-        /// A resident drops an item it carried into this bin. The item is sorted for its zone, but it counts
-        /// as help (<see cref="CityCleanlinessManager.residentSorts"/>), not for the player's accuracy.
-        /// </summary>
         public void ReceiveFromResident(WasteItem item)
         {
             if (item == null || item.isConsumed)
@@ -98,7 +88,6 @@ namespace ArcaneRestoration.World
                 }
             }
 
-            // Show the player which bin was the right one.
             if (transform.parent != null)
                 foreach (var bin in transform.parent.GetComponentsInChildren<RecyclingBin>())
                     if (bin != this && bin.accepts == item.category)
@@ -114,7 +103,8 @@ namespace ArcaneRestoration.World
             item.Haptic(0.8f, 0.08f);
         }
 
-        /// <summary>Briefly tints the bin (pulses <paramref name="pulses"/> times over <paramref name="duration"/> seconds).</summary>
+
+
         public void Tint(Color colour, float duration, int pulses)
         {
             if (m_Tint != null)

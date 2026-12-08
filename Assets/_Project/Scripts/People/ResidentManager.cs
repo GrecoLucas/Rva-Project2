@@ -5,11 +5,6 @@ using UnityEngine.AI;
 
 namespace ArcaneRestoration.People
 {
-    /// <summary>
-    /// Creates the residents when the game starts: <see cref="GameSettings.residents"/> of them (0, 4 or 8),
-    /// spread over the zones' <see cref="ResidentSpot"/>s. One or two per zone are helpers that come out and sort
-    /// trash; the rest are a cheaper crowd that only walks at the finale.
-    /// </summary>
     [DisallowMultipleComponent]
     public class ResidentManager : MonoBehaviour
     {
@@ -44,7 +39,6 @@ namespace ArcaneRestoration.People
                 Spawn();
         }
 
-        /// <summary>Creates the residents for the current settings. Only once per scene load.</summary>
         public void Spawn()
         {
             if (m_Spawned)
@@ -64,7 +58,6 @@ namespace ArcaneRestoration.People
             if (m_Controller == null)
                 Debug.LogWarning($"{name}: no animator controller (Arcane Restoration > Build Resident Animator), residents won't animate.", this);
 
-            // Spots by zone: helper spots first, the rest shuffled.
             var byZone = new Dictionary<CleanableZone, List<ResidentSpot>>();
             foreach (var spot in FindObjectsByType<ResidentSpot>(FindObjectsInactive.Exclude))
             {
@@ -120,7 +113,40 @@ namespace ArcaneRestoration.People
             root.transform.SetParent(transform, false);
             root.transform.SetPositionAndRotation(spot.standPosition, spot.facing);
 
-            var model = Instantiate(prefab, root.transform);
+            float height = Random.Range(m_Height.x, m_Height.y);
+            Transform model = CreateVisual(root.transform, prefab, height, out var animator);
+
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.enabled = false;
+            agent.radius = 0.25f;
+            agent.height = height;
+            agent.speed = m_WalkSpeed * Random.Range(0.9f, 1.1f);
+            agent.angularSpeed = 360f;
+            agent.acceleration = 6f;
+            agent.stoppingDistance = 0.3f;
+            agent.autoBraking = true;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            agent.avoidancePriority = helper ? 40 : 60;
+
+            var resident = root.AddComponent<Resident>();
+            resident.Init(spot, model, animator, helper, gather, height);
+            return resident;
+        }
+
+        public Transform CreateChildVisual(Transform parent, int index, float height, out Animator animator)
+        {
+            animator = null;
+            if (m_Characters == null || m_Characters.Length == 0)
+                return null;
+            if (m_Controller == null)
+                m_Controller = Resources.Load<RuntimeAnimatorController>(k_ControllerResource);
+            var prefab = m_Characters[index % m_Characters.Length];
+            return prefab != null ? CreateVisual(parent, prefab, height, out animator) : null;
+        }
+
+        Transform CreateVisual(Transform parent, GameObject prefab, float height, out Animator animator)
+        {
+            var model = Instantiate(prefab, parent);
             model.name = prefab.name;
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.Euler(0f, m_ModelYawOffset, 0f);
@@ -135,8 +161,6 @@ namespace ArcaneRestoration.People
                     r.sharedMaterials = materials;
                 }
 
-            // Scale the model to a person's height.
-            float height = Random.Range(m_Height.x, m_Height.y);
             if (renderers.Length > 0)
             {
                 var bounds = renderers[0].bounds;
@@ -146,29 +170,14 @@ namespace ArcaneRestoration.People
                     model.transform.localScale *= height / bounds.size.y;
             }
 
-            var animator = model.GetComponent<Animator>();
+            animator = model.GetComponent<Animator>();
             if (animator == null)
                 animator = model.AddComponent<Animator>();
             animator.runtimeAnimatorController = m_Controller;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
-            // Every resident has an agent, off until it needs to walk (only helpers walk before the finale).
-            var agent = root.AddComponent<NavMeshAgent>();
-            agent.enabled = false;
-            agent.radius = 0.25f;
-            agent.height = height;
-            agent.speed = m_WalkSpeed * Random.Range(0.9f, 1.1f);
-            agent.angularSpeed = 360f;
-            agent.acceleration = 6f;
-            agent.stoppingDistance = 0.3f;
-            agent.autoBraking = true;
-            agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
-            agent.avoidancePriority = helper ? 40 : 60;
-
-            var resident = root.AddComponent<Resident>();
-            resident.Init(spot, model.transform, animator, helper, gather, height);
-            return resident;
+            return model.transform;
         }
 
         static void Shuffle<T>(List<T> list)

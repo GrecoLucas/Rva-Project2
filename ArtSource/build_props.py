@@ -26,8 +26,6 @@ BLEND_PATH = os.path.join(HERE, "ArcaneProps.blend")
 
 random.seed(7)
 
-# --------------------------------------------------------------------------- palette
-# sRGB colours. Order matters: index -> cell in the palette texture.
 PALETTE = [
     ("white", (0.95, 0.95, 0.93)),
     ("light_grey", (0.78, 0.78, 0.78)),
@@ -110,7 +108,6 @@ def build_palette_material(img):
     return mat
 
 
-# --------------------------------------------------------------------------- mesh builder
 class MeshBuilder:
     def __init__(self, name):
         self.name = name
@@ -182,7 +179,6 @@ class MeshBuilder:
                 loop[uv].uv = (u, v)
             f.material_index = 0
             f.smooth = False
-        # origin: base (bottom centre) or centre of the bounding box
         xs = [v.co.x for v in bm.verts]
         ys = [v.co.y for v in bm.verts]
         zs = [v.co.z for v in bm.verts]
@@ -199,7 +195,6 @@ class MeshBuilder:
         return obj
 
 
-# --------------------------------------------------------------------------- props
 def ecoponto(colour):
     """Portuguese ecoponto container. Intake hole on the front (+Y)."""
     b = MeshBuilder(f"Ecoponto_{colour.split('_')[1].capitalize()}")
@@ -207,10 +202,8 @@ def ecoponto(colour):
     b.box((0, 0, 0.05), (1.32, 1.32, 0.10), "dark_grey")
     b.cyl((0, 0, 0.85), 0.86, 0.79, 1.50, colour, seg=4, rot=(0, 0, math.radians(45)))
     b.cyl((0, 0, 1.70), 0.80, 0.58, 0.20, dark, seg=4, rot=(0, 0, math.radians(45)))
-    # intake hole with a dark rim, upper front
     b.cyl((0, 0.565, 1.22), 0.22, 0.22, 0.03, "dark_grey", seg=12, rot=(math.radians(90), 0, 0))
     b.cyl((0, 0.585, 1.22), 0.17, 0.17, 0.03, "black", seg=12, rot=(math.radians(90), 0, 0))
-    # white label plate with a coloured stripe
     b.box((0, 0.585, 0.72), (0.56, 0.02, 0.30), "white")
     b.box((0, 0.597, 0.80), (0.46, 0.01, 0.05), dark)
     return b
@@ -427,7 +420,7 @@ def trash_pile():
 def wand():
     """Wand pointing along -Y (Unity +Z). Origin at the butt of the handle.
     The crystal tip is a separate object so it can get its own glowing material."""
-    along = (math.radians(90), 0, 0)  # cylinder axis Z -> Y
+    along = (math.radians(90), 0, 0)
     b = MeshBuilder("Wand")
     b.cyl((0, -0.005, 0), 0.016, 0.016, 0.012, "metal", seg=8, rot=along)
     b.cyl((0, -0.10, 0), 0.013, 0.015, 0.18, "wood_dark", seg=8, rot=along)
@@ -449,7 +442,6 @@ def finale_plinth():
     return b
 
 
-# --------------------------------------------------------------------------- export
 def export_fbx(objects, filename):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
@@ -478,7 +470,7 @@ def main():
     img = build_palette_image()
     mat = build_palette_material(img)
 
-    exported = []  # (objects, folder/filename)
+    exported = []
     for colour in ("eco_yellow", "eco_blue", "eco_green", "eco_brown", "eco_grey"):
         obj = ecoponto(colour).build(mat, "base")
         exported.append(([obj], f"Ecoponto/{obj.name}.fbx"))
@@ -501,7 +493,6 @@ def main():
         export_fbx(objs, rel)
         print("EXPORTED", rel, sum(len(o.data.polygons) for o in objs), "faces")
 
-    # Lay the props out in a grid for the saved .blend (after export, so FBX pivots stay at 0)
     x = 0.0
     for objs, _ in exported:
         for o in objs:

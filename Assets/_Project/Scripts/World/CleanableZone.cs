@@ -1,12 +1,9 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// One area of the plaza. Counts the waste items placed under it and, as they are sorted,
-    /// brings its region of the <see cref="CityColorMap"/> from grey to full colour.
-    /// </summary>
     [DisallowMultipleComponent]
     public class CleanableZone : MonoBehaviour
     {
@@ -20,21 +17,39 @@ namespace ArcaneRestoration.World
         CityColorMap m_Map;
         int m_Total;
         int m_Sorted;
+        readonly List<GraffitiSurface> m_Graffiti = new List<GraffitiSurface>();
         float m_DisplayedColour;
 
         static readonly float[] k_Thresholds = { 0.25f, 0.5f, 0.75f, 1f };
 
         public event Action<CleanableZone> ProgressChanged;
-        /// <summary>Raised once for each of 25%, 50%, 75% and 100% when the zone's progress reaches it.</summary>
         public event Action<CleanableZone, float> ThresholdReached;
 
         public string regionName => m_RegionName;
-        /// <summary>Name shown to the player, e.g. "Fountain & Canal".</summary>
         public string displayName => string.IsNullOrEmpty(m_DisplayName) ? name : m_DisplayName;
         public int total => m_Total;
         public int sorted => m_Sorted;
-        /// <summary>Share of the zone's trash already sorted (0 while the zone has no trash yet).</summary>
-        public float progress => m_Total == 0 ? 0f : (float)m_Sorted / m_Total;
+        public float cleaningTotal => m_Total + m_Graffiti.Count;
+        public float cleanedAmount
+        {
+            get
+            {
+                float amount = m_Sorted;
+                foreach (var graffiti in m_Graffiti)
+                    amount += graffiti.progress;
+                return amount;
+            }
+        }
+        public int graffitiRemaining => m_Graffiti.FindAll(g => g.progress < 1f).Count;
+        public float progress => cleaningTotal == 0 ? 0f : cleanedAmount / cleaningTotal;
+
+        public void RegisterGraffiti(GraffitiSurface surface)
+        {
+            if (!m_Graffiti.Contains(surface))
+                m_Graffiti.Add(surface);
+        }
+
+        public void ReportGraffitiProgress(float before) => NotifyChange(before);
 
         void Awake()
         {
@@ -42,7 +57,6 @@ namespace ArcaneRestoration.World
             m_Map = FindAnyObjectByType<CityColorMap>();
         }
 
-        /// <summary>Counts the zone's waste items again and restarts its progress (after the trash is spawned).</summary>
         public void Recount()
         {
             m_Total = GetComponentsInChildren<WasteItem>(true).Length;
@@ -77,11 +91,15 @@ namespace ArcaneRestoration.World
             m_Map.SetRegionColour(m_RegionName, m_DisplayedColour);
         }
 
-        /// <summary>Called by a <see cref="WasteItem"/> once it has been sorted into the right bin.</summary>
         public void ReportSorted(WasteItem item)
         {
             float before = progress;
             m_Sorted = Mathf.Min(m_Sorted + 1, m_Total);
+            NotifyChange(before);
+        }
+
+        void NotifyChange(float before)
+        {
             float after = progress;
             ProgressChanged?.Invoke(this);
             foreach (float t in k_Thresholds)

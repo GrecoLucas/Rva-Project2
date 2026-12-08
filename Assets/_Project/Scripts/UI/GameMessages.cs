@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.UI
 {
-    /// <summary>
-    /// Picks the text of the <see cref="MessageFeed"/> for each game event: the start, each zone at 25 / 75 / 100%,
-    /// the first wrong sort of each kind, a reminder after a while without sorting, the residents, and the clean city.
-    /// With hints off, only the progress messages are shown.
-    /// </summary>
     [DisallowMultipleComponent]
     public class GameMessages : MonoBehaviour
     {
@@ -19,6 +14,8 @@ namespace ArcaneRestoration.UI
         readonly HashSet<WasteCategory> m_WrongShown = new HashSet<WasteCategory>();
         readonly List<CleanableZone> m_Zones = new List<CleanableZone>();
         float m_LastActivity;
+        float m_NextGraffitiCheck;
+        bool m_GraffitiHintShown;
         bool m_HelpShown;
 
         void OnEnable()
@@ -60,6 +57,7 @@ namespace ArcaneRestoration.UI
                 m_LastActivity = Time.time;
                 return;
             }
+            CheckForNearbyGraffiti();
             if (Time.time - m_LastActivity < m_IdleSeconds)
                 return;
             m_LastActivity = Time.time;
@@ -71,9 +69,33 @@ namespace ArcaneRestoration.UI
             if (dirtiest == null)
                 return;
             int left = dirtiest.total - dirtiest.sorted;
-            if (left > 0)
-                MessageFeed.Show($"Still {left} {Items(left)} left at {dirtiest.displayName}. Look around its ecoponto.",
+            if (left > 0 || dirtiest.graffitiRemaining > 0)
+                MessageFeed.Show($"Still {left} {Items(left)} and {dirtiest.graffitiRemaining} graffiti left at {dirtiest.displayName}. Check its ecoponto and wash nearby graffiti (hold T / right trigger).",
                     MessageFeed.Kind.Hint, 0, 5f);
+        }
+
+        void CheckForNearbyGraffiti()
+        {
+            if (m_GraffitiHintShown || Time.time < m_NextGraffitiCheck)
+                return;
+            m_NextGraffitiCheck = Time.time + 0.5f;
+
+            var camera = Camera.main;
+            if (camera == null)
+                return;
+
+            const float distance = 6f;
+            foreach (var graffiti in FindObjectsByType<GraffitiSurface>(FindObjectsInactive.Exclude))
+            {
+                if (graffiti.progress >= 1f
+                    || (graffiti.transform.position - camera.transform.position).sqrMagnitude > distance * distance)
+                    continue;
+
+                MessageFeed.Show("Aim at graffiti within 5 m and hold T on keyboard or the right trigger on Quest. Water starts automatically.",
+                    MessageFeed.Kind.Hint, 1, 7f);
+                m_GraffitiHintShown = true;
+                return;
+            }
         }
 
         void OnStateChanged(GameState state)
@@ -98,7 +120,7 @@ namespace ArcaneRestoration.UI
                     ? $"{name} is getting its colour back. People are peeking out."
                     : $"{name} is getting its colour back.", MessageFeed.Kind.Progress, 1, 4f);
             else if (Mathf.Approximately(threshold, 0.75f))
-                MessageFeed.Show($"Almost there: {left} {Items(left)} left at {name}.", MessageFeed.Kind.Progress, 1, 4f);
+                MessageFeed.Show($"Almost there: {left} {Items(left)} and {zone.graffitiRemaining} graffiti left at {name}.", MessageFeed.Kind.Progress, 1, 4f);
             else if (threshold >= 1f)
                 MessageFeed.Show($"{name} is clean! {CleanLine(zone)}", MessageFeed.Kind.Progress, 2, 5f);
         }

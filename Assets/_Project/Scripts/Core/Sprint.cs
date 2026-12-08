@@ -4,10 +4,6 @@ using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 
 namespace ArcaneRestoration.Core
 {
-    /// <summary>
-    /// Makes the player walk faster while a button is held (A on the right Quest controller by default).
-    /// It scales the move speed of the <see cref="ContinuousMoveProvider"/> and restores it on release.
-    /// </summary>
     [DisallowMultipleComponent]
     public class Sprint : MonoBehaviour
     {
@@ -41,8 +37,29 @@ namespace ArcaneRestoration.Core
 
         void Update()
         {
-            var action = m_SprintInput.action;
-            SetSprinting(action != null && action.IsPressed());
+            bool moving = m_MoveProvider != null
+                && (m_MoveProvider.leftHandMoveInput.ReadValue() + m_MoveProvider.rightHandMoveInput.ReadValue()).sqrMagnitude > .01f;
+            bool pressed;
+            if (DesktopLocomotion.active)
+            {
+                var keyboard = Keyboard.current;
+                pressed = keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
+            }
+            else
+                pressed = m_SprintInput.action != null && m_SprintInput.action.IsPressed();
+            SetSprinting(Application.isFocused && GameFlow.state == GameState.Playing && moving && pressed);
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused)
+                SetSprinting(false);
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused)
+                SetSprinting(false);
         }
 
         void SetSprinting(bool sprinting)

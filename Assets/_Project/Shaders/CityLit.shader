@@ -1,12 +1,12 @@
-// Arcane Restoration - City Lit
-// Simple URP lit shader for the city art. Every pixel looks up how "clean" its
-// area of the city is in a world-space colour map (set globally by CityColorMap)
-// and blends between a grey, lifeless version and its real colour.
+
+
+
 Shader "Arcane Restoration/City Lit"
 {
     Properties
     {
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
+        _GrassSurface("Grass Surface", Float) = 0
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         [Toggle(_IGNORE_CITY_COLOR)] _IgnoreCityColor("Always In Colour (ignore city colour map)", Float) = 0
     }
@@ -21,6 +21,7 @@ Shader "Arcane Restoration/City Lit"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
+            half _GrassSurface;
         CBUFFER_END
         ENDHLSL
 
@@ -46,11 +47,11 @@ Shader "Arcane Restoration/City Lit"
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
 
-            // Globals written by CityColorMap.cs
+
             TEXTURE2D(_CityColorMap);
             SAMPLER(sampler_CityColorMap);
-            float4 _CityColorRect;   // xy = world XZ minimum, zw = 1 / world size
-            half4 _CityGreyTint;     // rgb = tint of the grey city, a = brightness
+            float4 _CityColorRect;
+            half4 _CityGreyTint;
 
             struct Attributes
             {
@@ -96,6 +97,8 @@ Shader "Arcane Restoration/City Lit"
                 half colourAmount = SAMPLE_TEXTURE2D(_CityColorMap, sampler_CityColorMap, mapUV).r;
                 half luma = dot(albedo, half3(0.299h, 0.587h, 0.114h));
                 half3 grey = luma * _CityGreyTint.rgb * _CityGreyTint.a;
+                if (_GrassSurface > .5h)
+                    grey = lerp(grey, albedo * .68h, .4h);
                 return lerp(grey, albedo, colourAmount);
             #endif
             }
@@ -106,6 +109,12 @@ Shader "Arcane Restoration/City Lit"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+                if (_GrassSurface > .5h)
+                {
+                    float2 cell = floor(input.positionWS.xz * 22.0);
+                    half grain = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
+                    albedo.rgb *= lerp(.88h, 1.10h, grain);
+                }
                 albedo.rgb = ApplyCityColour(albedo.rgb, input.positionWS);
 
                 half3 normalWS = normalize(input.normalWS);

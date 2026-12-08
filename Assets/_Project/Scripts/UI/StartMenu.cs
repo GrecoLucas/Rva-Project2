@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.UI
 {
-    /// <summary>
-    /// The start menu over the grey plaza: Start, Tutorial, Trash amount, Residents, Turn, Vignette and Quit.
-    /// Visible only in the <see cref="GameState.Menu"/> state. The rows are built by <see cref="MenuRows"/>.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(MenuRows))]
     public class StartMenu : MonoBehaviour
@@ -13,8 +9,17 @@ namespace ArcaneRestoration.UI
         [Tooltip("The panel shown in the Menu state and hidden afterwards.")]
         [SerializeField] Transform m_Panel;
 
+        static readonly GameSettings.TrashAmount[] k_TrashAmounts =
+        {
+            GameSettings.TrashAmount.Minimal,
+            GameSettings.TrashAmount.Few,
+            GameSettings.TrashAmount.Normal,
+            GameSettings.TrashAmount.Lots
+        };
+
         static readonly string[] k_TrashOptions =
         {
+            $"Minimal ({GameSettings.TrashCountFor(GameSettings.TrashAmount.Minimal)})",
             $"Few ({GameSettings.TrashCountFor(GameSettings.TrashAmount.Few)})",
             $"Normal ({GameSettings.TrashCountFor(GameSettings.TrashAmount.Normal)})",
             $"Lots ({GameSettings.TrashCountFor(GameSettings.TrashAmount.Lots)})",
@@ -31,7 +36,7 @@ namespace ArcaneRestoration.UI
             m_Rows.AddButton("Clean the city", "Start", OnStart);
             m_Rows.AddToggle("Tutorial", () => GameSettings.tutorial, v => GameSettings.tutorial = v);
             m_Rows.AddChoice("Trash amount", k_TrashOptions,
-                () => (int)GameSettings.trashAmount, i => GameSettings.trashAmount = (GameSettings.TrashAmount)i);
+                () => System.Array.IndexOf(k_TrashAmounts, GameSettings.trashAmount), i => GameSettings.trashAmount = k_TrashAmounts[i]);
             m_Rows.AddChoice("Residents", k_ResidentOptions, ResidentIndex, i => GameSettings.residents = k_ResidentCounts[i]);
             m_Rows.AddChoice("Turn", k_TurnOptions, () => GameSettings.smoothTurn ? 0 : 1, i => GameSettings.smoothTurn = i == 0);
             m_Rows.AddToggle("Comfort vignette", () => GameSettings.vignette, v => GameSettings.vignette = v);

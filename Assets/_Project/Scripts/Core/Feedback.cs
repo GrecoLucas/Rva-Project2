@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration
 {
-    /// <summary>
-    /// Sound and particle feedback. Place one in the scene (under Systems) with its clips and sparkle prefab;
-    /// everything else calls the static helpers. Pooled, so playing feedback does not allocate.
-    /// </summary>
     [DisallowMultipleComponent]
     public class Feedback : MonoBehaviour
     {
@@ -19,7 +15,6 @@ namespace ArcaneRestoration
             SortWrong,
             BinGulp,
             Bounce,
-            // New sounds go at the end, so the values saved in the scene don't shift.
             MessageInfo,
             MessageProgress,
         }
@@ -75,14 +70,12 @@ namespace ArcaneRestoration
                 s_Instance = null;
         }
 
-        /// <summary>Plays a feedback sound at a world position.</summary>
         public static void Play(Sound sound, Vector3 position, float volumeScale = 1f)
         {
             if (s_Instance != null)
                 s_Instance.PlayInternal(sound, position, volumeScale);
         }
 
-        /// <summary>Plays a burst of particles of the given colour at a world position.</summary>
         public static void Sparkle(Vector3 position, Color colour)
         {
             if (s_Instance != null)

@@ -5,11 +5,6 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace ArcaneRestoration.Magic
 {
-    /// <summary>
-    /// The wizard's wand, held in place of a controller model.
-    /// The tip glows in the colour of the bin that the held item belongs to, leaves a trail while
-    /// levitating, and flashes green or red after a sorting attempt.
-    /// </summary>
     [DisallowMultipleComponent]
     public class Wand : MonoBehaviour
     {
@@ -33,13 +28,17 @@ namespace ArcaneRestoration.Magic
         Coroutine m_Flash;
 
         public Transform tip => m_Tip;
+        public InteractorHandedness handedness => m_Hand;
 
         void Awake()
         {
             m_Block = new MaterialPropertyBlock();
             SetTipColour(m_IdleColour);
             if (m_Trail != null)
+            {
                 m_Trail.emitting = false;
+                m_Trail.Clear();
+            }
         }
 
         void OnEnable()
@@ -53,6 +52,11 @@ namespace ArcaneRestoration.Magic
         void OnDisable()
         {
             SetControllerVisible(true);
+            if (m_Trail != null)
+            {
+                m_Trail.emitting = false;
+                m_Trail.Clear();
+            }
             WasteItem.AnyGrabbed -= OnGrabbed;
             WasteItem.AnyReleased -= OnReleased;
             CityCleanlinessManager.SortAttempted -= OnSortAttempted;
@@ -60,7 +64,6 @@ namespace ArcaneRestoration.Magic
 
         void LateUpdate()
         {
-            // Some controller models are spawned or re-enabled at runtime; keep them hidden.
             SetControllerVisible(false);
         }
 
@@ -75,6 +78,7 @@ namespace ArcaneRestoration.Magic
                 SetTipColour(item.category.BinColour());
             if (m_Trail != null)
             {
+                m_Trail.Clear();
                 m_Trail.startColor = item.category.BinColour();
                 m_Trail.endColor = new Color(1f, 1f, 1f, 0f);
                 m_Trail.emitting = true;
@@ -87,7 +91,10 @@ namespace ArcaneRestoration.Magic
                 return;
             m_Held = null;
             if (m_Trail != null)
+            {
                 m_Trail.emitting = false;
+                m_Trail.Clear();
+            }
             if (m_Flash == null)
                 SetTipColour(m_IdleColour);
         }

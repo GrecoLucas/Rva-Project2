@@ -8,11 +8,6 @@ using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
 namespace ArcaneRestoration.Core
 {
-    /// <summary>
-    /// Applies the comfort options of <see cref="GameSettings"/> to the player rig, at start and whenever they change:
-    /// smooth or snap turn on both controllers, and the Starter Assets tunneling vignette while moving and turning.
-    /// Everything is found at runtime, so the nested XR Origin prefab is left untouched.
-    /// </summary>
     [DisallowMultipleComponent]
     public class ComfortSettings : MonoBehaviour
     {
@@ -30,6 +25,8 @@ namespace ArcaneRestoration.Core
         void Start()
         {
             m_Hands.AddRange(FindObjectsByType<ControllerInputActionManager>(FindObjectsInactive.Include));
+            foreach (var hand in m_Hands)
+                hand.uiScrollingEnabled = false;
             CreateVignette();
             m_Started = true;
             Apply();
@@ -61,7 +58,6 @@ namespace ArcaneRestoration.Core
             if (m_Vignette == null)
                 return;
 
-            // Only moving and turning darken the view (not gravity or the teleport that is switched off).
             var providers = new List<LocomotionVignetteProvider>();
             foreach (var provider in FindObjectsByType<LocomotionProvider>(FindObjectsInactive.Include))
                 if (provider is ContinuousMoveProvider || provider is ContinuousTurnProvider || provider is SnapTurnProvider)

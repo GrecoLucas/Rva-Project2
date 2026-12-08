@@ -5,11 +5,6 @@ using UnityEngine.UI;
 
 namespace ArcaneRestoration.UI
 {
-    /// <summary>
-    /// Short messages in a panel that lazily follows the player's view (XRI LazyFollow on the same GameObject).
-    /// Messages wait in a priority queue, are shown one at a time with a fade and a cooldown,
-    /// and duplicates are ignored. Call <see cref="Show"/> from anywhere.
-    /// </summary>
     [DisallowMultipleComponent]
     public class MessageFeed : MonoBehaviour
     {
@@ -56,16 +51,11 @@ namespace ArcaneRestoration.UI
         float m_CooldownUntil;
         int m_Order;
 
-        /// <summary>The message on screen, or null.</summary>
         public static string current => s_Instance != null && s_Instance.m_Phase != Phase.Idle ? s_Instance.m_Current.text : null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => s_Instance = null;
 
-        /// <summary>
-        /// Queues a message. Higher <paramref name="priority"/> goes first and cuts a lower one short;
-        /// <paramref name="duration"/> is how long it stays fully visible (3–5 s reads well).
-        /// </summary>
         public static void Show(string text, Kind kind = Kind.Info, int priority = 0, float duration = 4f)
         {
             if (s_Instance == null || string.IsNullOrEmpty(text))
@@ -104,7 +94,6 @@ namespace ArcaneRestoration.UI
             if (m_Queue.Count > m_MaxQueued)
                 m_Queue.RemoveAt(LowestIndex());
 
-            // A more important message cuts the current one short.
             if (m_Phase == Phase.Holding && priority > m_Current.priority)
                 m_PhaseTime = Mathf.Max(m_PhaseTime, m_Current.duration - 0.5f);
         }
@@ -181,7 +170,6 @@ namespace ArcaneRestoration.UI
 
         void BuildPanel()
         {
-            // World-space canvas, 1 canvas unit = 1 mm.
             var canvasGo = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
             canvasGo.layer = LayerMask.NameToLayer("UI");
             var canvasRect = (RectTransform)canvasGo.transform;

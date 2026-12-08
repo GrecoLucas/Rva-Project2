@@ -8,23 +8,16 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// A piece of trash that can be lifted with telekinesis (an <see cref="XRGrabInteractable"/> with far attach)
-    /// and sorted into a <see cref="RecyclingBin"/>.
-    /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     [RequireComponent(typeof(XRGrabInteractable))]
     [DisallowMultipleComponent]
     public class WasteItem : MonoBehaviour
     {
-        /// <summary>Raised when any waste item starts being held.</summary>
         public static event Action<WasteItem> AnyGrabbed;
-        /// <summary>Raised when any waste item stops being held.</summary>
         public static event Action<WasteItem> AnyReleased;
 
         static readonly List<WasteItem> s_All = new List<WasteItem>();
 
-        /// <summary>Every enabled waste item (helping residents look for trash here).</summary>
         public static IReadOnlyList<WasteItem> all => s_All;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -63,15 +56,11 @@ namespace ArcaneRestoration.World
         public string materialDescription => m_MaterialDescription;
         public bool isHeld => m_Grab != null && m_Grab.isSelected;
         public bool isConsumed => m_Consumed;
-        /// <summary>True while a <see cref="WaterVolume"/> keeps the item floating at its surface.</summary>
         public bool isFloating { get; private set; }
         public CleanableZone zone { get; private set; }
-        /// <summary>True while a resident carries the item to a bin (it can't be grabbed then).</summary>
         public bool isCarried { get; private set; }
-        /// <summary>The resident going to pick this item up, if any. Other residents leave it alone.</summary>
         public object reservedBy { get; set; }
 
-        /// <summary>The interactor holding (or that last held) this item, used for haptics.</summary>
         public XRBaseInputInteractor lastInteractor { get; private set; }
 
         void Awake()
@@ -82,13 +71,8 @@ namespace ArcaneRestoration.World
             zone = GetComponentInParent<CleanableZone>();
         }
 
-        /// <summary>
-        /// Remembers the current place and physics state as the item's start, where the safety net puts it back.
-        /// Call it after moving a freshly spawned item into place.
-        /// </summary>
         public void RecordHome()
         {
-            // Floating trash starts kinematic; once picked up it should fall like the rest.
             m_MakeDynamicOnRelease = m_Body.isKinematic;
             m_HomeKinematic = m_Body.isKinematic;
             m_HomePosition = transform.position;
@@ -124,7 +108,6 @@ namespace ArcaneRestoration.World
             lastInteractor.SendHapticImpulse(m_HoldRumbleAmplitude, m_HoldRumbleInterval);
         }
 
-        /// <summary>Puts the item back where it started if it stays out of reach (under the world or far away).</summary>
         void CheckLost()
         {
             if (m_Consumed || isCarried)
@@ -136,7 +119,6 @@ namespace ArcaneRestoration.World
                 ReturnHome();
         }
 
-        /// <summary>Moves the item back to the place and state it started in.</summary>
         public void ReturnHome()
         {
             if (m_Consumed)
@@ -158,10 +140,6 @@ namespace ArcaneRestoration.World
             Feedback.Sparkle(m_HomePosition, Color.white);
         }
 
-        /// <summary>
-        /// Called by a <see cref="WaterVolume"/>: stops the item so the water can hold it at the surface.
-        /// It falls normally again once it is picked up and released.
-        /// </summary>
         public void BeginFloating()
         {
             StopReleaseRoutine();
@@ -196,7 +174,6 @@ namespace ArcaneRestoration.World
         {
             if (m_Consumed)
                 return;
-            // The grab restores the kinematic state the item had when it was picked up; floating items must fall instead.
             if (m_MakeDynamicOnRelease)
                 m_ReleaseRoutine = StartCoroutine(MakeDynamicNextFrame());
             Feedback.Play(Feedback.Sound.Release, transform.position, 0.6f);
@@ -211,23 +188,18 @@ namespace ArcaneRestoration.World
             m_Body.isKinematic = false;
         }
 
-        /// <summary>Sends a haptic impulse to the hand that held this item, if any.</summary>
         public void Haptic(float amplitude, float duration)
         {
             if (lastInteractor != null)
                 lastInteractor.SendHapticImpulse(amplitude, duration);
         }
 
-        /// <summary>Releases the item from any hand holding it.</summary>
         public void ForceRelease()
         {
             if (m_Grab.isSelected && m_Grab.interactionManager != null)
                 m_Grab.interactionManager.CancelInteractableSelection((IXRSelectInteractable)m_Grab);
         }
 
-        /// <summary>
-        /// A resident picks the item up: it stops being grabbable and physical, and the resident moves it.
-        /// </summary>
         public void BeginCarry()
         {
             if (m_Consumed || isCarried)
@@ -247,7 +219,6 @@ namespace ArcaneRestoration.World
             SetColliders(false);
         }
 
-        /// <summary>The resident puts the item down where it is: it falls and can be grabbed again.</summary>
         public void EndCarry()
         {
             if (!isCarried)
@@ -268,9 +239,6 @@ namespace ArcaneRestoration.World
                 c.enabled = enabled;
         }
 
-        /// <summary>
-        /// Pulls the item into a bin opening, then removes it from the world and reports it to its zone.
-        /// </summary>
         public void ConsumeInto(Transform mouth, Action onFinished)
         {
             if (m_Consumed)

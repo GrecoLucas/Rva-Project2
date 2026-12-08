@@ -5,10 +5,6 @@ using UnityEngine.UI;
 
 namespace ArcaneRestoration.UI
 {
-    /// <summary>
-    /// Floating label above the item being levitated: what it is, what it is made of, and which bin it belongs in.
-    /// One instance in the scene follows whichever item is held.
-    /// </summary>
     [DisallowMultipleComponent]
     public class WasteLabel : MonoBehaviour
     {

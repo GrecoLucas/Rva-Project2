@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// Shrinks a piece of decorative dirt (such as a trash pile) as its zone gets cleaned,
-    /// and makes it vanish with a sparkle once the zone is clean. The pivot should sit at the base.
-    /// </summary>
     [DisallowMultipleComponent]
     public class ShrinkWithZoneProgress : MonoBehaviour
     {

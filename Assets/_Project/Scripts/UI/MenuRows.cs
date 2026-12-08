@@ -7,11 +7,6 @@ using UnityEngine.UI;
 
 namespace ArcaneRestoration.UI
 {
-    /// <summary>
-    /// Builds menu rows at runtime from the VR Template list item prefabs
-    /// (List Item Button / Toggle / Dropdown / Slider), under the content of a scroll panel.
-    /// Each row reads its value through a getter, so <see cref="Refresh"/> can bring every row up to date.
-    /// </summary>
     [DisallowMultipleComponent]
     public class MenuRows : MonoBehaviour
     {
@@ -22,7 +17,6 @@ namespace ArcaneRestoration.UI
         [SerializeField] GameObject m_ChoiceRow;
         [SerializeField] GameObject m_ProgressRow;
 
-        /// <summary>A progress bar row (a non-interactive slider) with a value and a percentage text.</summary>
         public class ProgressRow
         {
             public Slider slider;
@@ -42,7 +36,6 @@ namespace ArcaneRestoration.UI
 
         public RectTransform content => m_Content;
 
-        /// <summary>A row with a label on the left and a button on the right.</summary>
         public Button AddButton(string label, string buttonText, UnityAction onClick)
         {
             var row = Spawn(m_ButtonRow, label);
@@ -59,7 +52,6 @@ namespace ArcaneRestoration.UI
             return button;
         }
 
-        /// <summary>A row with an on/off switch bound to a setting.</summary>
         public Toggle AddToggle(string label, Func<bool> get, Action<bool> set)
         {
             var row = Spawn(m_ToggleRow, label);
@@ -68,7 +60,6 @@ namespace ArcaneRestoration.UI
             var toggle = row.GetComponentInChildren<Toggle>(true);
             if (toggle == null)
                 return null;
-            // Setting isOn before our listener exists updates the switch visuals without writing the setting back.
             toggle.isOn = get();
             toggle.onValueChanged.AddListener(value => set(value));
             m_Refreshers.Add(() =>
@@ -80,7 +71,6 @@ namespace ArcaneRestoration.UI
             return toggle;
         }
 
-        /// <summary>A row with a dropdown of options bound to a setting.</summary>
         public TMP_Dropdown AddChoice(string label, IList<string> options, Func<int> getIndex, Action<int> setIndex)
         {
             var row = Spawn(m_ChoiceRow, label);
@@ -106,7 +96,6 @@ namespace ArcaneRestoration.UI
             return dropdown;
         }
 
-        /// <summary>A row with a progress bar (filled with <see cref="ProgressRow.Set"/>).</summary>
         public ProgressRow AddProgress(string label)
         {
             var row = Spawn(m_ProgressRow, label);
@@ -115,7 +104,6 @@ namespace ArcaneRestoration.UI
             var result = new ProgressRow { slider = row.GetComponentInChildren<Slider>(true), label = Label(row) };
             if (result.slider != null)
             {
-                // Read-only bar: no handle, no tint, no ray hits.
                 result.slider.interactable = false;
                 result.slider.transition = Selectable.Transition.None;
                 result.slider.minValue = 0f;
@@ -132,7 +120,6 @@ namespace ArcaneRestoration.UI
             return result;
         }
 
-        /// <summary>A plain text row, <paramref name="height"/> canvas units tall.</summary>
         public TMP_Text AddText(string text, float height = 60f)
         {
             if (m_Content == null)
@@ -158,7 +145,6 @@ namespace ArcaneRestoration.UI
             return tmp;
         }
 
-        /// <summary>Reads every bound setting again (after it was changed somewhere else).</summary>
         public void Refresh()
         {
             foreach (var refresh in m_Refreshers)

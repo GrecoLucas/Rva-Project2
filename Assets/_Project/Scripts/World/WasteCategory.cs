@@ -2,26 +2,17 @@ using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// Waste categories, following the Portuguese ecopontos.
-    /// </summary>
     public enum WasteCategory
     {
-        /// <summary>Yellow ecoponto: plastic and metal packaging.</summary>
         Packaging,
-        /// <summary>Blue ecoponto: paper and cardboard.</summary>
         Paper,
-        /// <summary>Green ecoponto: glass.</summary>
         Glass,
-        /// <summary>Brown ecoponto: organic waste.</summary>
         Organic,
-        /// <summary>Grey bin: everything else.</summary>
         Undifferentiated,
     }
 
     public static class WasteCategoryInfo
     {
-        /// <summary>Bin colour of a category (matches the ecoponto models).</summary>
         public static Color BinColour(this WasteCategory category) => category switch
         {
             WasteCategory.Packaging => new Color(0.99f, 0.80f, 0.10f),

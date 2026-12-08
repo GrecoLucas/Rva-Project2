@@ -8,19 +8,11 @@ using Random = UnityEngine.Random;
 
 namespace ArcaneRestoration.People
 {
-    /// <summary>What a resident is doing. The order matters: a resident only moves forward through it.</summary>
     public enum ResidentState { Hidden, Watching, Waving, Helping, Celebrating, Gathering }
 
-    /// <summary>
-    /// One person living around the plaza. Its <see cref="ResidentState"/> follows its zone's progress:
-    /// hidden at first, watching the player at 25%, waving at 50%, helping (helpers only) at 75%,
-    /// celebrating at 100%, and gathering in the central plaza at the finale.
-    /// Created and set up by <see cref="ResidentManager"/>.
-    /// </summary>
     [DisallowMultipleComponent]
     public class Resident : MonoBehaviour
     {
-        /// <summary>Raised when a resident starts helping to sort the trash.</summary>
         public static event Action<Resident> StartedHelping;
 
         static readonly int SpeedId = Animator.StringToHash("Speed");
@@ -32,7 +24,12 @@ namespace ArcaneRestoration.People
         const float k_ItemReach = 0.9f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => StartedHelping = null;
+        static void ResetStatics()
+        {
+            StartedHelping = null;
+            s_Seats.Clear();
+            s_Vendors.Clear();
+        }
 
         ResidentSpot m_Spot;
         CleanableZone m_Zone;
@@ -40,11 +37,24 @@ namespace ArcaneRestoration.People
         Transform m_Head;
         Transform m_ArmRight;
         Transform m_ArmLeft;
+        Transform m_LegLeft;
+        Transform m_LegRight;
+        bool m_Sitting;
+        bool m_HasSittingAnimation;
+        float m_SeatPoseWeight;
+        Vector3 m_SeatHipPosition;
+        AnimatorCullingMode m_BeforeSeatCulling;
+        Transform m_Seat;
+        Transform m_Stall;
+        Vector3 m_StandAfterSeat;
+        static readonly Dictionary<Transform, Resident> s_Seats = new Dictionary<Transform, Resident>();
+        static readonly Dictionary<Transform, Resident> s_Vendors = new Dictionary<Transform, Resident>();
         Animator m_Animator;
         NavMeshAgent m_Agent;
         Vector3 m_GatherPoint;
         Transform m_Camera;
-        Vector3 m_ModelScale;
+        bool m_Arrived;
+        bool m_EnteredStreet;
         float m_Height;
         bool m_Helper;
         bool m_Animated;
@@ -69,7 +79,6 @@ namespace ArcaneRestoration.People
         public bool isHelper => m_Helper;
         public CleanableZone zone => m_Zone;
 
-        /// <summary>Sets the resident up at its spot, hidden. Called once by the <see cref="ResidentManager"/>.</summary>
         public void Init(ResidentSpot spot, Transform model, Animator animator, bool helper, Vector3 gatherPoint, float height)
         {
             m_Spot = spot;
@@ -77,13 +86,18 @@ namespace ArcaneRestoration.People
             m_Model = model;
             m_Animator = animator;
             m_Animated = animator != null && animator.runtimeAnimatorController != null;
+            if (m_Animated)
+                foreach (var parameter in animator.parameters)
+                    if (parameter.name == "Sitting")
+                        m_HasSittingAnimation = true;
             m_Helper = helper;
             m_GatherPoint = gatherPoint;
             m_Height = height;
-            m_ModelScale = model.localScale;
             m_Head = FindBone(model, "head");
             m_ArmRight = FindBone(model, "arm-right");
             m_ArmLeft = FindBone(model, "arm-left");
+            m_LegLeft = FindBone(model, "leg-left");
+            m_LegRight = FindBone(model, "leg-right");
             m_Agent = GetComponent<NavMeshAgent>();
             m_Path = new NavMeshPath();
             if (m_Zone != null)
@@ -91,6 +105,14 @@ namespace ArcaneRestoration.People
                 m_Bins = m_Zone.GetComponentsInChildren<RecyclingBin>(true);
                 m_Zone.ProgressChanged += OnZoneProgress;
             }
+            if (m_Zone != null && m_Zone.regionName == "Market")
+                foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
+                    if (t.name == "Market_Stall" && !s_Vendors.ContainsKey(t))
+                    {
+                        m_Stall = t;
+                        s_Vendors[t] = this;
+                        break;
+                    }
             m_Model.gameObject.SetActive(false);
             Evaluate();
         }
@@ -103,6 +125,9 @@ namespace ArcaneRestoration.People
         {
             if (m_Zone != null)
                 m_Zone.ProgressChanged -= OnZoneProgress;
+            LeaveSeat();
+            if (m_Stall != null)
+                s_Vendors.Remove(m_Stall);
             LetGoOfItems();
         }
 
@@ -137,50 +162,283 @@ namespace ArcaneRestoration.People
 
         void Enter(ResidentState next)
         {
-            var previous = state;
             state = next;
             if (m_Routine != null)
                 StopCoroutine(m_Routine);
             m_Routine = null;
+            LeaveSeat();
             m_Busy = false;
             LetGoOfItems();
             StopWalking();
 
-            if (previous == ResidentState.Hidden)
-                StartCoroutine(Appear());
+            m_Routine = StartCoroutine(LiveInCity());
+        }
 
-            switch (next)
+        IEnumerator LiveInCity()
+        {
+            if (!m_Arrived)
+            {
+                yield return ArriveOnFoot();
+                if (!m_Arrived)
+                    yield break;
+            }
+            if (m_Stall != null && state != ResidentState.Gathering)
+            {
+                yield return SellAtMarket();
+                yield break;
+            }
+            switch (state)
             {
                 case ResidentState.Helping:
-                    m_Routine = StartCoroutine(HelpRoutine());
                     StartedHelping?.Invoke(this);
+                    yield return HelpRoutine();
                     break;
                 case ResidentState.Celebrating:
-                    m_Routine = StartCoroutine(CelebrateRoutine());
+                    yield return CelebrateRoutine();
                     break;
                 case ResidentState.Gathering:
-                    m_Routine = StartCoroutine(GatherRoutine());
+                    yield return GatherRoutine();
+                    break;
+                default:
+                    yield return StrollRoutine();
                     break;
             }
         }
 
-        IEnumerator Appear()
+        IEnumerator ArriveOnFoot()
         {
-            m_Model.gameObject.SetActive(true);
-            Feedback.Sparkle(transform.position + Vector3.up * m_Height * 0.5f, Color.white);
-            const float duration = 0.4f;
-            for (float t = 0f; t < duration; t += Time.deltaTime)
+            if (!m_EnteredStreet)
             {
-                // Ease out with a small overshoot.
-                float k = t / duration - 1f;
-                float s = 1f + 2.2f * k * k * k + 1.2f * k * k;
-                m_Model.localScale = m_ModelScale * s;
-                yield return null;
+                yield return new WaitForSeconds(Random.Range(0.5f, 3.5f));
+                while (!TryEnterStreet())
+                    yield return new WaitForSeconds(0.75f);
             }
-            m_Model.localScale = m_ModelScale;
+            m_Busy = true;
+            yield return WalkTo(m_Spot.exitPosition, 45f);
+            m_Busy = false;
+            m_Arrived = true;
         }
 
-        // ---------- Every frame ----------
+        bool TryEnterStreet()
+        {
+            var camera = Camera.main;
+            Vector3 destination = m_Spot.exitPosition;
+            Vector3 tangent = m_Spot.facing * Vector3.right;
+            Vector3[] entrances = {
+                m_Spot.standPosition + tangent * 10f,
+                m_Spot.standPosition - tangent * 10f,
+                new Vector3(-18f, destination.y, 0f), new Vector3(18f, destination.y, 0f),
+                new Vector3(0f, destination.y, -18f), new Vector3(0f, destination.y, 18f)
+            };
+            foreach (var entrance in entrances)
+            {
+                Vector3 entry = new Vector3(Mathf.Clamp(entrance.x, -18f, 18f), entrance.y, Mathf.Clamp(entrance.z, -18f, 18f));
+                if (!NavMesh.SamplePosition(entry, out var hit, 2f, NavMesh.AllAreas)
+                    || FlatDistance(hit.position, destination) < 4f)
+                    continue;
+                if (camera != null)
+                {
+                    Vector3 head = hit.position + Vector3.up * (m_Height * 0.5f);
+                    Vector3 view = camera.WorldToViewportPoint(head);
+                    if (Vector3.Distance(camera.transform.position, head) < 6f
+                        || (view.z > 0f && view.x > -0.3f && view.x < 1.3f && view.y > -0.3f && view.y < 1.3f))
+                        continue;
+                }
+                if (!NavMesh.CalculatePath(hit.position, destination, NavMesh.AllAreas, m_Path)
+                    || m_Path.status != NavMeshPathStatus.PathComplete)
+                    continue;
+                transform.position = hit.position;
+                FaceTowards(destination);
+                if (!EnableAgent())
+                    continue;
+                m_EnteredStreet = true;
+                m_Model.gameObject.SetActive(true);
+                return true;
+            }
+            return false;
+        }
+
+        IEnumerator StrollRoutine()
+        {
+            while (true)
+            {
+                if (m_Stall != null)
+                    yield return SellAtMarket();
+                else if (Random.value < .5f)
+                    yield return RestOnBench();
+                else
+                    yield return VisitMarket();
+                yield return new WaitForSeconds(Random.Range(1.5f, 4f));
+            }
+        }
+
+        IEnumerator RestOnBench()
+        {
+            if (!m_HasSittingAnimation || m_LegLeft == null || m_LegRight == null)
+            {
+                yield return VisitMarket();
+                yield break;
+            }
+            if (!EnableAgent())
+                yield break;
+            Transform nearest = null;
+            float distance = float.MaxValue;
+            foreach (var candidate in FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
+                if (candidate.name == "Bench" && !s_Seats.ContainsKey(candidate)
+                    && (candidate.position - transform.position).sqrMagnitude < distance)
+                {
+                    nearest = candidate;
+                    distance = (candidate.position - transform.position).sqrMagnitude;
+                }
+            if (nearest == null)
+            {
+                yield return VisitMarket();
+                yield break;
+            }
+            m_Seat = nearest;
+            s_Seats[nearest] = this;
+            Vector3 front = -nearest.forward;
+            Vector3 approach = nearest.position + front * .9f;
+            if (!NavMesh.SamplePosition(approach, out var hit, 1f, NavMesh.AllAreas))
+            {
+                LeaveSeat();
+                yield break;
+            }
+            yield return WalkTo(hit.position, 35f);
+            if (!m_LastWalkOk)
+            {
+                LeaveSeat();
+                yield break;
+            }
+            m_StandAfterSeat = transform.position;
+            m_Busy = true;
+            m_Agent.enabled = false;
+            m_BeforeSeatCulling = m_Animator.cullingMode;
+            m_Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            m_Animator.SetFloat(SpeedId, 0f);
+            m_SeatHipPosition = nearest.position + Vector3.up * .51f + front * .015f;
+            Vector3 start = transform.position;
+            Quaternion startRotation = transform.rotation;
+            Quaternion seatRotation = Quaternion.LookRotation(front);
+            Vector3 seatRoot = nearest.position + front * .03f;
+            m_Animator.SetBool("Sitting", true);
+            m_Sitting = true;
+            for (float time = 0f; time < .7f; time += Time.deltaTime)
+            {
+                float blend = Mathf.SmoothStep(0f, 1f, time / .7f);
+                transform.SetPositionAndRotation(Vector3.Lerp(start, seatRoot, blend),
+                    Quaternion.Slerp(startRotation, seatRotation, blend));
+                m_SeatPoseWeight = blend;
+                yield return null;
+            }
+            transform.SetPositionAndRotation(seatRoot, seatRotation);
+            m_SeatPoseWeight = 1f;
+            yield return new WaitForSeconds(Random.Range(9f, 18f));
+            m_Animator.SetBool("Sitting", false);
+            start = transform.position;
+            Vector3 offset = m_Model.localPosition;
+            for (float time = 0f; time < .7f; time += Time.deltaTime)
+            {
+                float blend = Mathf.SmoothStep(0f, 1f, time / .7f);
+                m_SeatPoseWeight = 1f - blend;
+                transform.position = Vector3.Lerp(start, m_StandAfterSeat, blend);
+                m_Model.localPosition = Vector3.Lerp(offset, Vector3.zero, blend);
+                yield return null;
+            }
+            LeaveSeat();
+        }
+
+        void LeaveSeat()
+        {
+            if (m_Sitting)
+            {
+                transform.position = m_StandAfterSeat;
+                m_Model.localPosition = Vector3.zero;
+                m_SeatPoseWeight = 0f;
+                m_Animator.cullingMode = m_BeforeSeatCulling;
+                if (m_HasSittingAnimation)
+                    m_Animator.SetBool("Sitting", false);
+                m_Sitting = false;
+                EnableAgent();
+            }
+            if (m_Seat != null)
+                s_Seats.Remove(m_Seat);
+            m_Seat = null;
+            m_Busy = false;
+        }
+
+        IEnumerator VisitMarket()
+        {
+            if (!EnableAgent())
+                yield break;
+            var stalls = new List<Transform>();
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
+                if (t.name == "Market_Stall")
+                    stalls.Add(t);
+            if (stalls.Count == 0)
+            {
+                yield return StrollOnce();
+                yield break;
+            }
+            var stall = stalls[Random.Range(0, stalls.Count)];
+            Vector3 front = stall.TransformPoint(new Vector3(Random.Range(-.8f, .8f), 0f, -1.6f));
+            if (!NavMesh.SamplePosition(front, out var hit, 1.2f, NavMesh.AllAreas))
+                yield break;
+            yield return WalkTo(hit.position, 45f);
+            if (!m_LastWalkOk)
+                yield break;
+            m_Busy = true;
+            FaceTowards(stall.position);
+            yield return new WaitForSeconds(Random.Range(5f, 10f));
+            m_Busy = false;
+        }
+
+        IEnumerator SellAtMarket()
+        {
+            if (!EnableAgent() || m_Stall == null)
+                yield break;
+            Vector3 behind = m_Stall.TransformPoint(new Vector3(0f, 0f, .6f));
+            if (!NavMesh.SamplePosition(behind, out var hit, 1f, NavMesh.AllAreas))
+                yield break;
+            yield return WalkTo(hit.position, 40f);
+            if (!m_LastWalkOk)
+                yield break;
+            m_Busy = true;
+            FaceTowards(m_Stall.TransformPoint(new Vector3(0f, 0f, -2f)));
+            while (m_Stall != null)
+            {
+                if (m_Animated)
+                    m_Animator.SetTrigger(PickUpId);
+                yield return new WaitForSeconds(Random.Range(4f, 8f));
+            }
+            m_Busy = false;
+        }
+
+        IEnumerator StrollOnce()
+        {
+            if (!EnableAgent())
+            {
+                yield return new WaitForSeconds(2f);
+                yield break;
+            }
+            for (int attempt = 0; attempt < 12; attempt++)
+            {
+                Vector3 centre = Random.value < 0.4f ? m_Zone.transform.position : m_GatherPoint;
+                Vector2 offset = Random.insideUnitCircle * 15f;
+                Vector3 point = centre + new Vector3(offset.x, 0f, offset.y);
+                point.x = Mathf.Clamp(point.x, -17f, 17f);
+                point.z = Mathf.Clamp(point.z, -17f, 17f);
+                if (!NavMesh.SamplePosition(point, out var hit, 2f, NavMesh.AllAreas)
+                    || FlatDistance(transform.position, hit.position) < 4f
+                    || !m_Agent.CalculatePath(hit.position, m_Path)
+                    || m_Path.status != NavMeshPathStatus.PathComplete)
+                    continue;
+                yield return WalkTo(hit.position, 40f);
+                yield break;
+            }
+            yield return new WaitForSeconds(1f);
+        }
+
 
         void Update()
         {
@@ -209,7 +467,6 @@ namespace ArcaneRestoration.People
             m_WaveWeight = Mathf.MoveTowards(m_WaveWeight, waving ? 1f : 0f, dt * 3f);
             m_CarryWeight = Mathf.MoveTowards(m_CarryWeight, m_Carried != null ? 1f : 0f, dt * 4f);
 
-            // Standing still: turn the body toward the player when the head alone can't follow.
             if (!walking && !m_Busy && distance > 0.5f && distance < k_LookDistance)
             {
                 float angle = Vector3.SignedAngle(transform.forward, toPlayer, Vector3.up);
@@ -222,7 +479,6 @@ namespace ArcaneRestoration.People
             }
         }
 
-        /// <summary>Procedural head look, wave and carry pose, on top of the Animator's pose.</summary>
         void LateUpdate()
         {
             if (state == ResidentState.Hidden)
@@ -243,7 +499,6 @@ namespace ArcaneRestoration.People
 
             if (m_CarryWeight > 0.001f)
             {
-                // Both arms forward, holding the item in front of the chest.
                 var forward = Quaternion.AngleAxis(-75f * m_CarryWeight, transform.right);
                 if (m_ArmRight != null)
                     m_ArmRight.rotation = forward * m_ArmRight.rotation;
@@ -253,19 +508,22 @@ namespace ArcaneRestoration.People
 
             if (m_WaveWeight > 0.001f && m_ArmRight != null)
             {
-                // Raise the arm to the side and swing it. The sign keeps it outward whichever side the bone is on.
                 float side = Vector3.Dot(m_ArmRight.position - transform.position, transform.right) >= 0f ? 1f : -1f;
                 float angle = (145f + 22f * Mathf.Sin(Time.time * 9f)) * m_WaveWeight * side;
                 m_ArmRight.rotation = Quaternion.AngleAxis(angle, transform.forward) * m_ArmRight.rotation;
             }
 
+            if (m_Sitting && m_SeatPoseWeight > 0f && m_LegLeft != null && m_LegRight != null)
+            {
+                Vector3 hips = (m_LegLeft.position + m_LegRight.position) * .5f;
+                m_Model.position += (m_SeatHipPosition - hips) * m_SeatPoseWeight;
+            }
             if (m_Carried != null)
                 m_Carried.transform.position = Vector3.Lerp(m_Carried.transform.position, CarryPoint(), 1f - Mathf.Exp(-20f * dt));
         }
 
         Vector3 CarryPoint() => transform.position + Vector3.up * (m_Height * 0.5f) + transform.forward * 0.35f;
 
-        // ---------- Helping ----------
 
         IEnumerator HelpRoutine()
         {
@@ -280,6 +538,7 @@ namespace ArcaneRestoration.People
                 if (item == null)
                 {
                     m_Unreachable.Clear();
+                    yield return StrollOnce();
                     yield return new WaitForSeconds(2f);
                     continue;
                 }
@@ -295,7 +554,6 @@ namespace ArcaneRestoration.People
                     continue;
                 }
 
-                // Pick it up.
                 m_Busy = true;
                 FaceTowards(item.transform.position);
                 if (m_Animated)
@@ -313,7 +571,6 @@ namespace ArcaneRestoration.People
                 yield return new WaitForSeconds(0.45f);
                 m_Busy = false;
 
-                // Take it to the right bin.
                 var bin = FindBin(item.category);
                 if (bin == null)
                 {
@@ -357,7 +614,6 @@ namespace ArcaneRestoration.People
             if (best == null)
                 return null;
 
-            // Only go for items that can be reached on foot (not on a roof or in the water).
             if (!NavMesh.SamplePosition(best.transform.position, out var hit, 1.2f, NavMesh.AllAreas)
                 || !m_Agent.CalculatePath(hit.position, m_Path) || m_Path.status != NavMeshPathStatus.PathComplete)
             {
@@ -409,7 +665,6 @@ namespace ArcaneRestoration.People
             DropCarried();
         }
 
-        // ---------- Celebrating and gathering ----------
 
         IEnumerator CelebrateRoutine()
         {
@@ -417,27 +672,7 @@ namespace ArcaneRestoration.People
             Cheer();
             yield return new WaitForSeconds(3f);
 
-            if (!m_Helper || !EnableAgent())
-            {
-                // The crowd stays at its door and cheers now and then.
-                while (true)
-                {
-                    yield return new WaitForSeconds(Random.Range(6f, 12f));
-                    Cheer();
-                }
-            }
-
-            // Helpers stroll around their zone.
-            Vector3 centre = m_Zone.transform.position;
-            while (true)
-            {
-                Vector2 r = Random.insideUnitCircle * 6f;
-                if (NavMesh.SamplePosition(centre + new Vector3(r.x, 0f, r.y), out var hit, 2f, NavMesh.AllAreas))
-                    yield return WalkTo(hit.position, 15f);
-                yield return new WaitForSeconds(Random.Range(2f, 5f));
-                if (Random.value < 0.35f)
-                    Cheer();
-            }
+            yield return StrollRoutine();
         }
 
         IEnumerator GatherRoutine()
@@ -455,11 +690,9 @@ namespace ArcaneRestoration.People
                 }
             }
             FaceTowards(m_GatherPoint);
-            while (true)
-            {
-                Cheer();
-                yield return new WaitForSeconds(Random.Range(3f, 6f));
-            }
+            Cheer();
+            yield return new WaitForSeconds(Random.Range(3f, 6f));
+            yield return StrollRoutine();
         }
 
         void Cheer()
@@ -468,11 +701,9 @@ namespace ArcaneRestoration.People
                 m_Animator.SetTrigger(CheerId);
         }
 
-        // ---------- Walking ----------
 
         bool AgentActive() => m_Agent != null && m_Agent.enabled && m_Agent.isOnNavMesh;
 
-        /// <summary>Turns the NavMeshAgent on (it is off while the resident just stands at its spot).</summary>
         bool EnableAgent()
         {
             if (m_Agent == null)

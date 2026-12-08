@@ -5,11 +5,6 @@ using Random = UnityEngine.Random;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// Spreads a zone's share of the trash over its spawn points when the game starts.
-    /// The prefab list and its weights give each zone its theme (food at the market, glass at the bus stop...).
-    /// Waste items already placed under this object (e.g. floating in the canal) count towards the share.
-    /// </summary>
     [DisallowMultipleComponent]
     public class TrashSpawner : MonoBehaviour
     {
@@ -23,6 +18,14 @@ namespace ArcaneRestoration.World
         }
 
         static readonly List<TrashSpawner> s_Spawners = new List<TrashSpawner>();
+        static readonly Dictionary<TrashSpawner, int> s_Shares = new Dictionary<TrashSpawner, int>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            s_Spawners.Clear();
+            s_Shares.Clear();
+        }
 
         [SerializeField] List<Entry> m_Prefabs = new List<Entry>();
         [Tooltip("Parent of the spawn points. Each child is one possible place.")]
@@ -44,17 +47,19 @@ namespace ArcaneRestoration.World
         void OnDisable()
         {
             s_Spawners.Remove(this);
+            s_Shares.Remove(this);
             GameFlow.GameStarted -= Spawn;
         }
 
-        /// <summary>Creates this zone's share of <see cref="GameSettings.trashCount"/>.</summary>
         public void Spawn()
         {
             if (m_Spawned)
                 return;
             m_Spawned = true;
 
-            int share = Mathf.RoundToInt((float)GameSettings.trashCount / Mathf.Max(1, s_Spawners.Count));
+            if (s_Shares.Count == 0)
+                AllocateShares();
+            int share = s_Shares[this];
             int placed = GetComponentsInChildren<WasteItem>(true).Length;
             int toSpawn = Mathf.Max(0, share - placed);
 
@@ -83,6 +88,28 @@ namespace ArcaneRestoration.World
 
             if (m_Zone != null)
                 m_Zone.Recount();
+        }
+
+        static void AllocateShares()
+        {
+            int placed = 0;
+            foreach (var spawner in s_Spawners)
+            {
+                int count = spawner.GetComponentsInChildren<WasteItem>(true).Length;
+                s_Shares[spawner] = count;
+                placed += count;
+            }
+            int remaining = Mathf.Max(0, GameSettings.trashCount - placed);
+            for (int i = 0; i < remaining; i++)
+            {
+                TrashSpawner least = null;
+                foreach (var spawner in s_Spawners)
+                    if (least == null || s_Shares[spawner] < s_Shares[least])
+                        least = spawner;
+                if (least == null)
+                    break;
+                s_Shares[least]++;
+            }
         }
 
         Entry Pick(Dictionary<WasteItem, int> perPrefab)
@@ -135,7 +162,6 @@ namespace ArcaneRestoration.World
             var item = Instantiate(entry.prefab, new Vector3(point.x, groundY, point.z), rotation, transform);
             item.name = entry.prefab.name;
 
-            // Rest the bottom of the item on the ground.
             Physics.SyncTransforms();
             float bottom = float.MaxValue;
             foreach (var c in item.GetComponentsInChildren<Collider>())

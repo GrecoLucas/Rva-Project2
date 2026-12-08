@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// Turns the water of a zone from murky to clean as the zone gets cleaned.
-    /// </summary>
     [DisallowMultipleComponent]
     public class ZoneWater : MonoBehaviour
     {

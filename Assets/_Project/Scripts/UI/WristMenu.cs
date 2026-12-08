@@ -8,11 +8,6 @@ using UnityEngine.XR.Interaction.Toolkit.UI.BodyUI;
 
 namespace ArcaneRestoration.UI
 {
-    /// <summary>
-    /// Wrist menu on the left controller: progress per zone, items sorted, accuracy, what the city cleaned,
-    /// a hints toggle, Restart and Menu. The XRI <see cref="HandMenu"/> shows it when the left controller is turned
-    /// towards the player; the left Menu button pins it in front of the player (and unpins it).
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(MenuRows))]
     public class WristMenu : MonoBehaviour
@@ -41,7 +36,6 @@ namespace ArcaneRestoration.UI
 
         void Start()
         {
-            // Zones in hierarchy order, the same order as on the plaza map.
             var zones = FindObjectsByType<CleanableZone>(FindObjectsInactive.Exclude);
             System.Array.Sort(zones, (a, b) => a.transform.GetSiblingIndex().CompareTo(b.transform.GetSiblingIndex()));
             foreach (var zone in zones)
@@ -79,13 +73,11 @@ namespace ArcaneRestoration.UI
                 SetPinned(!m_Pinned);
         }
 
-        /// <summary>Pins the menu in front of the player, or gives it back to the wrist.</summary>
         public void SetPinned(bool pinned)
         {
             if (m_HandMenu == null || m_Pinned == pinned)
                 return;
             m_Pinned = pinned;
-            // Disabling the Hand Menu leaves its UI visible at full scale; enabling it again hides it until the wrist turns.
             m_HandMenu.enabled = !pinned;
             if (!pinned)
                 return;
@@ -131,7 +123,7 @@ namespace ArcaneRestoration.UI
             {
                 var zone = m_Zones[i];
                 if (zone != null && m_ZoneRows[i] != null)
-                    m_ZoneRows[i].Set(zone.progress, $"{zone.sorted}/{zone.total}");
+                    m_ZoneRows[i].Set(zone.progress, $"{zone.sorted}/{zone.total} trash · {zone.graffitiRemaining} graffiti");
             }
             if (m_Stats != null)
                 m_Stats.text = $"Items sorted: {CityCleanlinessManager.correctSorts}\n" +

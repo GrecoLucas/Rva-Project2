@@ -244,6 +244,12 @@ The core of the experience, and the most important grading criterion (interactio
   - a double buzz on a wrong sort.
 - **Sound:** each spell has its own SFX. A chime plays on a correct sort.
 
+### Graffiti washing (implemented)
+
+Washable graffiti uses five different drawings in muted colours that follow the city's palette. Aim at a graffiti within **5 metres** and hold **T on keyboard** or the **right trigger on Quest**. Water starts automatically. On keyboard, the centre of the screen determines the target. Hold the right mouse button and move the mouse to look around. The water stream comes from the wand tip and has spray particles, impact droplets and looping water sound. The washing prompt appears when graffiti is targeted.
+
+Each graffiti tag contributes one cleaning task alongside the trash. Partial washing raises zone and city cleanliness continuously; reaching 100% requires washing every stroke as well as sorting all trash. Washing does not change recycling accuracy or the items-sorted counter. The wrist menu shows remaining graffiti separately. Restart reloads the scene and restores all paint.
+
 ### Mode selection
 The active mode (Telekinesis / Whirlwind / Purify Water) is chosen with a **radial selector** on the wand's thumbstick or a wrist menu. Gestures are only checked for the active mode, which keeps false positives low.
 
@@ -294,7 +300,7 @@ Each change happens **in real time** with particles, animations and colour trans
 ## Navigation
 
 - **Smooth locomotion** with the left thumbstick.
-- **Sprint:** hold **A** (right controller) to walk twice as fast (`Sprint`).
+- **Sprint:** hold **A** on the right controller, or **Shift** on keyboard, to walk twice as fast (`Sprint`). Keyboard movement reads W/A/S/D directly through the rig locomotion provider and stops when the keys are released.
 - **Smooth turn** with the right thumbstick at 100°/s by default. Snap turn stays available as an option in settings. Pulling the stick back does **not** turn the player around 180° (the XRI turn-around is off).
 - **No jump and no teleport.** Jumping had no use in a flat plaza, and teleport had no valid targets, so it only showed a red arc that fell to the ground.
 - **Turning while levitating:** while the wand holds an item, the right thumbstick's x-axis still turns the player and its y-axis pushes the item away or pulls it closer (`TurnWhileHolding`). The XRI default disables turning during a far grab and uses the x-axis to spin the item, which made it impossible to look around while carrying trash.
@@ -409,7 +415,7 @@ Key components:
 | `GestureHintBoard` | Shows the looping gesture demo for its zone |
 | `HapticsService` | Haptic patterns (pulse, rumble, double buzz) |
 | `AudioDirector` | Music and ambient layers driven by cleanliness |
-| `TurnWhileHolding` | Keeps smooth turn on the right thumbstick's x-axis while the wand levitates an item |
+| `TurnWhileHolding` | Keeps the selected turn mode on the right thumbstick's x-axis while the wand levitates an item |
 | `Sprint` | Doubles the move speed while A (right controller) is held |
 
 ---
@@ -590,6 +596,8 @@ All new scripts go in `Assets/_Project/Scripts/`.
 ### Phase 3: Residents (done)
 - `People/ResidentSpot.cs`: markers at doors, balconies and shop windows, about 6 per zone. Each spot has an exit point and a "can help" flag. The Kenney buildings have no interiors, so the residents stand in openings, not behind glass.
 - `People/Resident.cs`: a state machine driven by its zone's progress.
+- **Walking arrivals and city strolls:** at 25% cleanliness, residents enter from a reachable street point outside the player's view, staggered by 0.5–3.5 seconds, then walk to their zone. They appear at full size without sparkle or scaling. All residents stroll between reachable destinations around the city, with short pauses; helpers still sort at 75% and stroll when no trash is available. After the finale gathering and cheer, everyone resumes walking.
+- **Park layout:** the park and canal use the compact sorting station prefab from scene load. The park station sits on the south edge of the meadow. Park benches face the playground, street benches face their street and plaza benches face the centre. Carving obstacles keep pedestrians clear of the compact stations and seats.
 
 | State | When | Behaviour |
 |---|---|---|
@@ -798,3 +806,11 @@ All other props are made by the team (see [Custom models](#custom-models)).
 *Team members: TBD*
 
 Course: **RVA (Virtual and Augmented Reality)**, Master at FEUP.
+
+Children enter the cleaned park at 100% zone cleanliness, when residents are enabled. Three smaller characters walk in and chase a ball on the meadow. Animal defaults are three birds and two rats per zone, two cockroaches per prop (up to 14 per zone), and two pets per zone.
+
+Light rain starts over the plaza and fades smoothly with total city cleanliness, stopping at 100%. The rain volume follows the player and drops stop on static roofs and ground.
+
+Residents alternate between reserved bench seats and visits to the market. Market residents work behind the stalls, and the animator uses the existing sitting clip. At 75% total cleanliness, a city bus starts a route along the eastern street and pauses by the park. Stone paths link the central plaza to the four zones, with additional lawns beside the park and streets. If the player falls into a water volume, the water safety system returns them to a nearby dry, unobstructed NavMesh point.
+
+Grass fills the remaining ground between paths throughout the plaza, with paved clearances around water, stalls, bins, benches and the bus shelter. Bench positions are prepared before static batching. Rats startled within 2.5 m run to a reachable sewer grate and disappear there. Pigeons and crows within 2.3 m take flight away from the player, including while landing.

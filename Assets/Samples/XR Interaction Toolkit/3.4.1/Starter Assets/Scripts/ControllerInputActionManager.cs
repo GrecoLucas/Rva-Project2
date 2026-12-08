@@ -120,6 +120,8 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
             }
         }
 
+        public bool keepTurnDuringManipulation { get; set; }
+
         public bool uiScrollingEnabled
         {
             get => m_UIScrollingEnabled;
@@ -318,7 +320,7 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
             if (selectionRegion == NearFarInteractor.Region.Far)
             {
                 if (manipulateAttachTransform)
-                    DisableAllLocomotionActions();
+                    SuspendLocomotionForManipulation();
                 else
                     DisableTeleportActions();
             }
@@ -331,7 +333,7 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
                 if (hasStickInput)
                 {
                     m_PostponedNearRegionLocomotion = true;
-                    DisableAllLocomotionActions();
+                    SuspendLocomotionForManipulation();
                 }
                 else
                 {
@@ -457,12 +459,33 @@ namespace UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets
 
         void UpdateLocomotionActions()
         {
+            if (keepTurnDuringManipulation && (m_PostponedNearRegionLocomotion ||
+                (m_NearFarInteractor != null && m_NearFarInteractor.selectionRegion.Value == NearFarInteractor.Region.Far)))
+            {
+                SuspendLocomotionForManipulation();
+                return;
+            }
+
             // Disable/enable Teleport and Turn when Move is enabled/disabled.
             SetEnabled(m_Move, m_SmoothMotionEnabled);
             SetEnabled(m_TeleportMode, !m_SmoothMotionEnabled);
             SetEnabled(m_TeleportModeCancel, !m_SmoothMotionEnabled);
 
             // Disable ability to turn when using continuous movement
+            SetEnabled(m_Turn, !m_SmoothMotionEnabled && m_SmoothTurnEnabled);
+            SetEnabled(m_SnapTurn, !m_SmoothMotionEnabled && !m_SmoothTurnEnabled);
+        }
+
+        void SuspendLocomotionForManipulation()
+        {
+            if (!keepTurnDuringManipulation)
+            {
+                DisableAllLocomotionActions();
+                return;
+            }
+
+            DisableTeleportActions();
+            DisableAction(m_Move);
             SetEnabled(m_Turn, !m_SmoothMotionEnabled && m_SmoothTurnEnabled);
             SetEnabled(m_SnapTurn, !m_SmoothMotionEnabled && !m_SmoothTurnEnabled);
         }

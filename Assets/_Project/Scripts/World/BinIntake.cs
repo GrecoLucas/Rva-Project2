@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// Trigger at the opening of an ecoponto. Forwards waste items that enter it to the parent <see cref="RecyclingBin"/>.
-    /// </summary>
     [RequireComponent(typeof(Collider))]
     public class BinIntake : MonoBehaviour
     {

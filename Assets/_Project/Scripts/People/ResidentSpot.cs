@@ -4,11 +4,6 @@ using UnityEngine.AI;
 
 namespace ArcaneRestoration.People
 {
-    /// <summary>
-    /// A place where a resident stands: a shop door or a building front around a <see cref="CleanableZone"/>.
-    /// Put it under the zone it belongs to, with its forward axis pointing out of the building.
-    /// The Kenney buildings have no interiors, so residents stand just outside, on the sidewalk.
-    /// </summary>
     [DisallowMultipleComponent]
     public class ResidentSpot : MonoBehaviour
     {
@@ -25,22 +20,18 @@ namespace ArcaneRestoration.People
 
         public bool canHelp => m_CanHelp;
         public CleanableZone zone { get; private set; }
-        /// <summary>True when the stand position is on the NavMesh (the resident can walk from here).</summary>
         public bool onNavMesh { get; private set; }
 
-        /// <summary>Where the resident stands, on the NavMesh when one is close enough.</summary>
         public Vector3 standPosition
         {
             get { Snap(); return m_StandPosition; }
         }
 
-        /// <summary>The first point a helper walks to when it comes out.</summary>
         public Vector3 exitPosition
         {
             get { Snap(); return m_ExitPosition; }
         }
 
-        /// <summary>The way the resident faces while it stands here.</summary>
         public Quaternion facing
         {
             get

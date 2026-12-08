@@ -3,11 +3,6 @@ using UnityEngine;
 
 namespace ArcaneRestoration.World
 {
-    /// <summary>
-    /// The water of a fountain basin or canal. Waste that ends up in it floats at the surface instead of
-    /// sinking out of sight under the opaque water, so it can always be lifted again.
-    /// The object's origin marks the water surface; its trigger box covers the water down to the bottom.
-    /// </summary>
     [RequireComponent(typeof(BoxCollider))]
     [DisallowMultipleComponent]
     public class WaterVolume : MonoBehaviour
@@ -39,8 +34,14 @@ namespace ArcaneRestoration.World
         readonly List<Floater> m_Floaters = new List<Floater>();
         BoxCollider m_Box;
 
-        /// <summary>World height of the water surface.</summary>
         public float surfaceHeight => transform.position.y;
+
+        public bool ContainsPlayer(Vector3 point, float margin)
+        {
+            if (m_Box == null)
+                m_Box = GetComponent<BoxCollider>();
+            return InsideHorizontally(point, -margin);
+        }
 
         void Awake()
         {
@@ -69,7 +70,6 @@ namespace ArcaneRestoration.World
             bool splash = body.linearVelocity.y < -1f;
             item.BeginFloating();
 
-            // Keep the item inside the water and put its centre just above the surface.
             Vector3 offset = body.position - centre;
             float reach = Mathf.Max(bounds.extents.x, bounds.extents.z) + m_EdgeMargin;
             centre = ClampHorizontally(centre, reach);
@@ -94,7 +94,6 @@ namespace ArcaneRestoration.World
             for (int i = m_Floaters.Count - 1; i >= 0; i--)
             {
                 var f = m_Floaters[i];
-                // Picked up, sorted or put back: the water lets it go.
                 if (f.item == null || !f.item.isFloating || !f.item.isActiveAndEnabled || !f.body.isKinematic)
                 {
                     m_Floaters.RemoveAt(i);
