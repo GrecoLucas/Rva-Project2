@@ -123,7 +123,8 @@ namespace ArcaneRestoration.World
         void SetRate()
         {
             var emission = m_Rain.emission;
-            emission.rateOverTime = m_StartingRate * m_Intensity;
+            // The rain follows the player, so it would fall inside the taxi of the opening.
+            emission.rateOverTime = GameFlow.state == GameState.Menu ? 0f : m_StartingRate * m_Intensity;
         }
 
         void OnDestroy()

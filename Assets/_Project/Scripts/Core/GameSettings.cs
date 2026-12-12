@@ -7,6 +7,9 @@ namespace ArcaneRestoration
     {
         public enum TrashAmount { Few, Normal, Lots, Minimal }
 
+        /// <summary>The job picked in the taxi's newspaper: it sets the trash amount and the number of residents.</summary>
+        public enum Difficulty { Easy, Normal, Hard }
+
         public static event Action Changed;
 
         const string k_Prefix = "ArcaneRestoration.";
@@ -31,6 +34,21 @@ namespace ArcaneRestoration
         {
             get => Mathf.Clamp(GetInt("ResidentCount", 4), 0, 8);
             set => SetInt("ResidentCount", Mathf.Clamp(value, 0, 8));
+        }
+
+        public static TrashAmount TrashFor(Difficulty difficulty) => difficulty switch
+        {
+            Difficulty.Easy => TrashAmount.Minimal,
+            Difficulty.Normal => TrashAmount.Few,
+            _ => TrashAmount.Lots,
+        };
+
+        public static int ResidentsFor(Difficulty difficulty) => difficulty == Difficulty.Hard ? 8 : 4;
+
+        public static void SetDifficulty(Difficulty difficulty)
+        {
+            trashAmount = TrashFor(difficulty);
+            residents = ResidentsFor(difficulty);
         }
 
         public static bool tutorial

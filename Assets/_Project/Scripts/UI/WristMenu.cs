@@ -3,35 +3,31 @@ using ArcaneRestoration.World;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.XR.Interaction.Toolkit.Inputs;
 using UnityEngine.XR.Interaction.Toolkit.UI.BodyUI;
 
 namespace ArcaneRestoration.UI
 {
+    /// <summary>The city progress page of the <see cref="HandTablet"/>: zones, stats, Hints, Restart and Menu.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(MenuRows))]
     public class WristMenu : MonoBehaviour
     {
-        [Tooltip("The XRI Hand Menu, on a GameObject left inactive in the prefab: its palm anchors are set before it wakes up.")]
+        [Tooltip("Holds the panel in the prefab. It stays inactive: the panel moves to the tablet in the left hand.")]
         [SerializeField] HandMenu m_HandMenu;
-        [Tooltip("Toggles the pinned menu (left controller Menu button by default).")]
+        [Tooltip("Puts the tablet away or takes it out (left controller Menu button by default; F1 in the simulator).")]
         [SerializeField] InputActionProperty m_PinInput = new InputActionProperty(
             new InputAction("Pin Wrist Menu", InputActionType.Button, "<XRController>{LeftHand}/{MenuButton}"));
-        [Tooltip("Where the pinned menu goes, relative to the head (metres).")]
-        [SerializeField] Vector3 m_PinnedOffset = new Vector3(0f, -0.15f, 0.5f);
 
         MenuRows m_Rows;
         readonly List<CleanableZone> m_Zones = new List<CleanableZone>();
         readonly List<MenuRows.ProgressRow> m_ZoneRows = new List<MenuRows.ProgressRow>();
         TMP_Text m_Stats;
-        bool m_Pinned;
-
-        public bool isPinned => m_Pinned;
+        HandTablet m_Tablet;
 
         void Awake()
         {
             m_Rows = GetComponent<MenuRows>();
-            SetUpHandMenu();
+            MoveToTablet();
         }
 
         void Start()
@@ -68,49 +64,22 @@ namespace ArcaneRestoration.UI
 
         void Update()
         {
+            if (m_Tablet == null)
+                return;
             var action = m_PinInput.action;
-            if (action != null && action.WasPressedThisFrame())
-                SetPinned(!m_Pinned);
+            var keyboard = Keyboard.current;
+            if ((action != null && action.WasPressedThisFrame()) || (keyboard != null && keyboard.f1Key.wasPressedThisFrame))
+                m_Tablet.Toggle();
         }
 
-        public void SetPinned(bool pinned)
+        void MoveToTablet()
         {
-            if (m_HandMenu == null || m_Pinned == pinned)
+            var holder = m_HandMenu != null ? m_HandMenu.handMenuUIGameObject : null;
+            if (holder == null || holder.transform.childCount == 0)
                 return;
-            m_Pinned = pinned;
-            m_HandMenu.enabled = !pinned;
-            if (!pinned)
-                return;
-
-            var cam = Camera.main;
-            var ui = m_HandMenu.handMenuUIGameObject;
-            if (cam == null || ui == null)
-                return;
-            var head = cam.transform;
-            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (forward.sqrMagnitude < 0.001f)
-                forward = head.up;
-            var flat = Quaternion.LookRotation(forward.normalized, Vector3.up);
-            ui.transform.SetPositionAndRotation(head.position + flat * m_PinnedOffset, flat);
-            Refresh();
-        }
-
-        void SetUpHandMenu()
-        {
-            if (m_HandMenu == null)
-                return;
-            var modality = FindAnyObjectByType<XRInputModalityManager>();
-            Transform left = modality != null && modality.leftController != null ? modality.leftController.transform : null;
-            Transform right = modality != null && modality.rightController != null ? modality.rightController.transform : null;
-            if (left == null || right == null)
-            {
-                Debug.LogWarning($"{nameof(WristMenu)}: controllers not found in the XR Origin, the wrist menu stays off.", this);
-                return;
-            }
-            m_HandMenu.leftPalmAnchor = left;
-            m_HandMenu.rightPalmAnchor = right;
-            m_HandMenu.menuHandedness = HandMenu.MenuHandedness.Left;
-            m_HandMenu.gameObject.SetActive(true);
+            m_Tablet = HandTablet.Get();
+            if (m_Tablet != null)
+                m_Tablet.SetProgressPage(holder.transform.GetChild(0));
         }
 
         void OnProgressChanged(float progress) => Refresh();

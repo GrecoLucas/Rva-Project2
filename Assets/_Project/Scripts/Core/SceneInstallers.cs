@@ -1,3 +1,4 @@
+using ArcaneRestoration.Intro;
 using ArcaneRestoration.Magic;
 using ArcaneRestoration.People;
 using ArcaneRestoration.World;
@@ -21,6 +22,7 @@ namespace ArcaneRestoration.Core
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            TaxiIntro.Install();
             ParkStreetLayout.Arrange();
             DesktopLocomotion.Install();
             SimulatorInputGuard.Install();

@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace ArcaneRestoration.UI
 {
+    /// <summary>Shows short messages from a priority queue, as notifications on the <see cref="HandTablet"/>.</summary>
     [DisallowMultipleComponent]
     public class MessageFeed : MonoBehaviour
     {
@@ -74,6 +75,9 @@ namespace ArcaneRestoration.UI
             s_Instance = this;
             BuildPanel();
             m_Group.alpha = 0f;
+            var tablet = HandTablet.Get();
+            if (tablet != null)
+                tablet.SetBanner((RectTransform)m_Group.transform);
         }
 
         void OnDestroy()
@@ -141,7 +145,8 @@ namespace ArcaneRestoration.UI
             m_Text.text = m_Current.text;
             m_Accent.color = ColourOf(m_Current.kind);
             Feedback.Play(m_Current.kind == Kind.Progress ? Feedback.Sound.MessageProgress : Feedback.Sound.MessageInfo,
-                transform.position, m_Volume);
+                m_Group.transform.position, m_Volume);
+            HandTablet.Pulse();
             SetPhase(Phase.FadingIn);
         }
 
