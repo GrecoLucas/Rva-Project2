@@ -36,11 +36,11 @@
 ### Where we are
 
 Phases 0 to 5 and 7 are done. The game can be played from start to finish:
-- the start menu, the tutorial and the wrist menu;
+- the taxi opening, where a newspaper chooses the difficulty, the tutorial, and the tablet in the left hand;
 - telekinesis and sorting into the ecopontos, with bins that pulse for the first sorts;
 - four zones that go from grey to colour, with dirt on the ground that fades, and the message feed;
 - residents who peek out, wave and help clean; animals, park children, graffiti, rain and the bus;
-- the finale: everyone forms a circle around the plaza, facing the player, and celebrates; then the summary, "The change starts with you".
+- the finale: everyone forms a circle around the plaza, facing the player, and celebrates; then the next day's newspaper, "The change starts with you".
 
 What is left is Phase 8 (team names, report and video) and the open issue below. The plan for each phase is in [Implementation plan](#implementation-plan-next-phase).
 
@@ -63,7 +63,7 @@ What is left is Phase 8 (team names, report and video) and the open issue below.
 1. Install Unity **6000.4.0f1** with Android Build Support (see [Requirements](#requirements)).
 2. Clone the repository. In Unity Hub, choose **Add** and pick the repository folder. The first open takes a few minutes while Unity rebuilds `Library/`.
 3. Open `Assets/_Project/Scenes/CityPlaza.unity` and press Play. To play it, follow [How to play in the simulator](#how-to-play-in-the-simulator).
-4. To see the residents, set **Residents** to 4 or 8 in the start menu.
+4. The residents appear as their zone gets cleaner: 4 on Easy and Normal, 8 on Hard.
    - Their animator is in the repository (`Resources/Residents/ResidentAnimator.controller`).
    - If it is ever missing, use *Arcane Restoration > Build Resident Animator*.
 
@@ -146,7 +146,10 @@ git checkout -b feature/tutorial
 - **Tutorial:** the step thresholds (walk, turn, push/pull) and the child are on `--- Systems/Tutorial`. Its can and yellow bin are its children: move them there. The texts are in `Tutorial/TutorialSequence.cs`.
 - **Bin hints:** how many sorts get hints and how far bins pulse, on `--- Systems/Sort Hints`.
 - **Finale circle:** the centre, spacing, radius, wait and the delay before the summary, on `--- Systems/Finale Circle`.
-- **Summary:** the texts and the recycling facts in `UI/SummaryPanel.cs`. The panel size is on `Prefabs/UI/SummaryPanel.prefab`.
+- **Newspaper at the end:** the texts, the recycling facts and the layout in `UI/SummaryPanel.cs`.
+- **Taxi:** the route, the ride time and the places of the player, driver, newspaper and screen are the constants at the top of `Intro/TaxiIntro.cs`. The ads are in `UI/NewspaperMenu.cs`; what each difficulty sets is in `Core/GameSettings.cs`.
+- **Tablet:** its pose on the hand is at the top of `UI/HandTablet.cs`.
+- **Graffiti:** how easily it washes off is set by the constants at the top of `World/GraffitiSurface.cs`.
 - **Dirt:** the number, size and opacity of the patches, on each `Zone_*/Dirt`.
 
 ### Before you push
@@ -171,8 +174,8 @@ Only the wand and the magic are fantastical. The city itself is a real, contempo
 ## Experience flow
 
 ```
-Start menu
-   │
+Taxi: settings on the seat screen, job ads in the newspaper = difficulty
+   │   a 10-second ride along the east street (can be skipped)
    ▼
 Tutorial (optional, skippable): walk, turn, lift the can, push/pull, sort it
    │   a child cheers: "People are watching you. Clean up the city!"
@@ -190,7 +193,7 @@ Finale: residents, children and pets form a circle around the plaza,
 facing the player, and celebrate → the whole city gets its colour
    │
    ▼
-Summary: "The change starts with you" (time, items sorted, accuracy, graffiti washed)
+Newspaper stand: "The change starts with you" (time, items sorted, accuracy, graffiti washed)
 ```
 
 ### Plaza layout
@@ -251,7 +254,7 @@ The core of the experience, and the most important grading criterion (interactio
 
 Washable graffiti uses five different drawings in muted colours that follow the city's palette. Aim at a graffiti within **5 metres** and hold **T on keyboard** or the **right trigger on Quest**. Water starts automatically. On keyboard, the centre of the screen determines the target. Hold the right mouse button and move the mouse to look around. The water stream comes from the wand tip and has spray particles, impact droplets and looping water sound. The washing prompt appears when graffiti is targeted.
 
-Each graffiti tag contributes one cleaning task alongside the trash. Partial washing raises zone and city cleanliness continuously; reaching 100% requires washing every stroke as well as sorting all trash. Washing does not change recycling accuracy or the items-sorted counter. The wrist menu shows remaining graffiti separately. Restart reloads the scene and restores all paint.
+Each graffiti tag contributes one cleaning task alongside the trash. Partial washing raises zone and city cleanliness continuously; reaching 100% requires washing every graffiti (its last 15% comes off by itself) as well as sorting all trash. Washing does not change recycling accuracy or the items-sorted counter. The wrist menu shows remaining graffiti separately. Restart reloads the scene and restores all paint.
 
 ### Mode selection
 The active mode (Telekinesis / Whirlwind / Purify Water) is chosen with a **radial selector** on the wand's thumbstick or a wrist menu. Gestures are only checked for the active mode, which keeps false positives low.
@@ -321,7 +324,7 @@ The plaza gradually shifts from daylight to blue dusk between 65% and 96% cleanl
 - **Smooth turn** with the right thumbstick at 100°/s by default. Snap turn stays available as an option in settings. Pulling the stick back does **not** turn the player around 180° (the XRI turn-around is off).
 - **No jump and no teleport.** Jumping had no use in a flat plaza, and teleport had no valid targets, so it only showed a red arc that fell to the ground.
 - **Turning while levitating:** while the wand holds an item, the right thumbstick's x-axis still turns the player and its y-axis pushes the item away or pulls it closer (`TurnWhileHolding`). The XRI default disables turning during a far grab and uses the x-axis to spin the item, which made it impossible to look around while carrying trash.
-- **Comfort vignette** while moving and turning, turned on or off in the start menu (`ComfortSettings`).
+- **Comfort vignette** while moving and turning, turned on or off on the taxi's seat screen (`ComfortSettings`).
 - The plaza is bounded, so the player can't walk out of the playable area.
 
 Built on the locomotion providers from the XR Interaction Toolkit Starter Assets.
@@ -330,15 +333,25 @@ Built on the locomotion providers from the XR Interaction Toolkit Starter Assets
 
 ## Menus and widgets
 
-- **Start menu** (world-space panel in the central plaza): Start, Tutorial, Trash amount, Residents, Turn (smooth/snap), Comfort vignette, Quit.
-- **Tutorial panel** (floats in front of the view during the tutorial): "Step n of 6", the step text with the Quest input and the simulator key, and Skip.
-- **Wrist menu** (left controller, shown when it is turned towards the player, or pinned with the left **Menu** button):
-  - progress per zone (bar and `sorted/total`);
-  - items sorted, sorting accuracy %, and what the city cleaned ("The city helped");
-  - a Hints toggle, Restart and Menu.
-- **Message feed** (follows the view): what is happening and what to do next.
+The interface is part of the world instead of floating panels:
+- **Newspaper** (on the player's lap in the taxi): three job ads choose the difficulty. Point at one and pull the trigger.
+
+  | Ad | Difficulty | Trash | Residents |
+  |---|---|---|---|
+  | Neighbourhood helper | Easy | 10 | 4 |
+  | Cleaning crew | Normal | 24 | 4 |
+  | Plaza emergency | Hard | 48 | 8 |
+
+- **Seat screen** (on the back of the taxi's front seat): Tutorial, Turn (smooth/snap), Comfort vignette, Quit.
+- **Tablet** (always in the left hand; the left **Menu** button puts it away). It shows one page at a time, with the messages as notifications at the top:
+  - during the tutorial: "Step n of 6", the step text with the Quest input and the simulator key, and Skip;
+  - during the game, the city progress:
+    - progress per zone (bar and `sorted/total`);
+    - items sorted, sorting accuracy %, and what the city cleaned ("The city helped");
+    - a Hints toggle, Restart and Menu.
+- **Messages:** what is happening and what to do next, on the tablet, with a sound and a pulse in the left hand.
 - **Bin hints:** with hints on, the matching bins pulse in their colour for the first three sorts.
-- **End summary** (floats in front of the player): "The change starts with you", the time, items sorted by the player and by the neighbours, accuracy, graffiti washed, one recycling fact, Play again and Menu.
+- **End summary** (a newspaper on a stand in front of the player): "The change starts with you", the time, items sorted by the player and by the neighbours, accuracy, graffiti washed, one recycling fact, Play again and Menu.
 
 Built with world-space uGUI canvases + XR Interaction Toolkit UI interaction.
 
@@ -352,7 +365,7 @@ Built with world-space uGUI canvases + XR Interaction Toolkit UI interaction.
 | **Modeling & Animation (5 pts)** | Our own Blender models (trash items, ecopontos, fountain, canal, market stalls, bus shelter, playground) plus Kenney city kits (credited). Grey→colour transformation, animated residents, children and animals, all reacting to the player |
 | **Creativity (5 pts)** | Magic in a real modern city, combined with a recycling message. The before/after of the plaza is the visual highlight, and the whole city gathers around the player at the end: "The change starts with you" |
 | **Navigation** | Smooth locomotion + snap/smooth turn, comfort vignette |
-| **Menus & widgets** | Start menu with settings, tutorial panel, wrist menu, message feed, end summary |
+| **Menus & widgets** | Part of the world: job ads in a newspaper, a screen in the taxi, a tablet in the left hand with progress, tutorial and messages, and a newspaper at the end |
 
 ---
 
@@ -424,19 +437,23 @@ Key components:
 | `GameFlow` | Game states (Menu → Tutorial → Playing → Finale → Summary), start and restart |
 | `TrashSpawner` | Spawns a zone's share of the trash at random spawn points, with the zone's themed mix |
 | `MenuRows` | Builds menu rows (button, toggle, dropdown, progress bar, text) at runtime from the VR Template list item prefabs |
-| `StartMenu` | Start menu: start the run and change the settings; only visible in the Menu state |
-| `WristMenu` | Wrist menu on the XRI `HandMenu`: zone progress, stats, hints, restart, menu; pinned with the left Menu button |
+| `TaxiIntro` | The opening: seats the player in the taxi, waits for a job, drives to the plaza and starts the run |
+| `NewspaperMenu` | The newspaper in the taxi: three job ads that set the difficulty, and Skip ride |
+| `StartMenu` | The settings screen in the taxi (Tutorial, Turn, Comfort vignette, Quit) |
+| `HandTablet` | The tablet in the left hand: tutorial page, progress page and notifications |
+| `SceneInstallers` | Installs the parts of the city built by code again when Restart or Menu reloads the scene |
+| `WristMenu` | The tablet's progress page: zone progress, stats, Hints, Restart and Menu |
 | `ComfortSettings` | Applies smooth/snap turn and the tunneling vignette from `GameSettings` to the rig |
-| `MessageFeed` | Panel that lazily follows the view and shows short messages from a priority queue, with fade, cooldown and sound |
+| `MessageFeed` | Shows short messages on the tablet from a priority queue, with fade, cooldown, sound and haptics |
 | `GameMessages` | Chooses the message for each game event (start, zone progress, first wrong sort, idle reminder, residents, clean city) |
 | `ResidentSpot` | A shop front where a resident stands; snaps to the NavMesh and marks the helper spots |
 | `Resident` | One resident's state machine (hidden → watching → waving → helping → celebrating → gathering), with head look, wave and carry |
 | `ResidentManager` | Spawns the residents from the menu setting, spreads them over the zones and picks the helpers |
 | `TutorialSequence` | The six tutorial steps in front of the spawn, with its own can and yellow bin; ends by starting the game |
-| `TutorialPanel` | Floating panel with the tutorial step and Skip; only visible in the Tutorial state |
+| `TutorialPanel` | The tablet's tutorial page: the current step and Skip |
 | `SortHints` | With hints on, the matching bins pulse when the player lifts an item (first 3 correct sorts) |
 | `FinaleCircle` | At the finale, gives residents, children and pets a slot on a circle around the plaza; they face the player and celebrate, then the summary opens |
-| `SummaryPanel` | End screen: "The change starts with you", the run's numbers, one recycling fact, Play again and Menu |
+| `SummaryPanel` | The newspaper stand at the end: "The change starts with you", the run's numbers, one recycling fact, Play again and Menu |
 | `ZoneDirt` | Stains, leaves and dust on a zone's ground (one mesh) that fade with the zone's progress |
 | `GestureHintBoard` | Shows the looping gesture demo for its zone |
 | `HapticsService` | Haptic patterns (pulse, rumble, double buzz) |
@@ -720,6 +737,19 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - The texture is a 2×2 atlas made in code (stain, dead leaves, dust, grime), so there are no image files. The material is `Art/Materials/ZoneDirt.mat` (URP Unlit, transparent).
   - The opacity follows `1 − zone progress` smoothly, and the mesh turns off at 100%.
 
+### Taxi opening and world interface (done, to be tested)
+- Answers the professor's comment that the buttons floated too much, and adds a small story: a taxi, a job in the newspaper, and the plaza.
+- **What was done:**
+  - `Intro/TaxiIntro.cs`, `UI/NewspaperMenu.cs`, `UI/HandTablet.cs`, `UI/ScreenFade.cs`, and the stand in `UI/SummaryPanel.cs`. Everything is built at runtime, so `CityPlaza.unity` did not change.
+  - The taxi, newspaper, newspaper stand and tablet are our own models: `ArtSource/build_taxi_props.py` exports them to `Resources/Props`.
+  - The taxi scene runs inside the `Menu` state. Play again goes straight to the plaza with the same difficulty; Menu goes back to the taxi.
+- **Bugs fixed with it:**
+  - Restart and Menu lost the graffiti, bus, rain, animals and park, because they were only installed once per launch (`Core/SceneInstallers.cs`);
+  - seated residents twisted their heads to follow the player;
+  - residents walked through each other: wider agents, and reserved places at the market stalls;
+  - graffiti is easier to wash: a wider and faster jet, and the last 15% comes off by itself;
+  - `W A S D` did not work during the tutorial in the simulator.
+
 ### Phase 8: README, credits and video
 - The frame rate on the Quest is fine, so no performance work is planned.
 - Still to do:
@@ -817,7 +847,7 @@ Controls:
 
 ### How to play in the simulator
 
-1. Press Play and click inside the Game view. The start menu is in front of you: aim the right controller at it and press the trigger (`T`) on **Start**. Change the trash amount, turn mode or vignette there first if you want. With **Tutorial** on, the six tutorial steps come first (or press **Skip**).
+1. Press Play and click inside the Game view. You are in the taxi: aim the right controller at a job ad in the newspaper and press the trigger (`T`). The settings are on the screen of the seat in front. After the ride (or **Skip ride**), the six tutorial steps come first if **Tutorial** is on (or press **Skip** on the tablet).
 2. Look around with the **right mouse button** and walk with `W` `A` `S` `D`.
 3. Aim the wand (right controller) at a piece of trash and **hold `T`** (trigger) to lift it. A label shows what it is and which bin it belongs in.
 4. Push the item away or pull it closer with `I` / `K` (thumbstick y-axis). The thumbstick's x-axis keeps turning the player.
@@ -825,9 +855,9 @@ Controls:
 
 Hold `Shift` to use the left controller instead.
 
-When every zone is clean, the residents, children and pets form a circle around the plaza and celebrate, and the summary opens in front of you. For a quick test of the finale, choose **Trash amount: Minimal** and **Residents: 8**.
+When every zone is clean, the residents, children and pets form a circle around the plaza and celebrate, and the newspaper stand appears in front of you. For a quick test of the finale, pick the **Easy** ad.
 
-**Wrist menu:** turn the left controller so its back faces you (as if looking at a watch) and look at it, or press the left controller's **Menu** button to pin the menu in front of you (press it again to put it back on the wrist). Click its Hints toggle, Restart or Menu with the right controller's ray.
+**Tablet:** it is on the left controller. Press `F1` to hold it in front of the view (and again to put it back), then click its buttons with the right controller's ray. On the Quest, the left controller's **Menu** button puts it away or takes it out.
 
 ### On the Quest
 1. Switch the build profile to **Android**.
