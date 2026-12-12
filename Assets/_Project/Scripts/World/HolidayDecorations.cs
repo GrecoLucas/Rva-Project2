@@ -24,7 +24,7 @@ namespace ArcaneRestoration.World
         bool m_Restock = true;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             foreach (var zone in FindObjectsByType<CleanableZone>())
             {

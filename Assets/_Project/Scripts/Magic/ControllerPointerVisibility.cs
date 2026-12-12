@@ -12,7 +12,7 @@ namespace ArcaneRestoration.Magic
         float m_NextRefresh;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<GameFlow>() != null && FindAnyObjectByType<ControllerPointerVisibility>() == null)
                 new GameObject("Controller Pointer Visibility").AddComponent<ControllerPointerVisibility>();

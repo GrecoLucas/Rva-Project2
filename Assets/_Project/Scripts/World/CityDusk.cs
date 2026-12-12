@@ -30,7 +30,7 @@ namespace ArcaneRestoration.World
         float m_Target;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<CleanableZone>() != null && FindAnyObjectByType<CityDusk>() == null)
                 new GameObject("City Dusk").AddComponent<CityDusk>();

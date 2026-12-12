@@ -23,7 +23,7 @@ namespace ArcaneRestoration.World
         readonly List<PathSegment> m_Paths = new List<PathSegment>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<CleanableZone>() != null && FindAnyObjectByType<PlazaGround>() == null)
                 new GameObject("Plaza Paths and Lawns").AddComponent<PlazaGround>();

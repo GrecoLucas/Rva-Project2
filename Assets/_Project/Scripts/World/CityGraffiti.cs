@@ -6,7 +6,7 @@ namespace ArcaneRestoration.World
     public static class CityGraffiti
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             var zones = Object.FindObjectsByType<CleanableZone>(FindObjectsInactive.Exclude);
             if (zones.Length == 0 || Object.FindAnyObjectByType<GraffitiSurface>() != null)

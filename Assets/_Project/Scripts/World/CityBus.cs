@@ -17,7 +17,7 @@ namespace ArcaneRestoration.World
         bool m_Active;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<CleanableZone>() != null && FindAnyObjectByType<CityBus>() == null)
                 new GameObject("City Bus").AddComponent<CityBus>();

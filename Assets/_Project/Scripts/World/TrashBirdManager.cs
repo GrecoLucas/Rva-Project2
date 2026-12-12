@@ -14,7 +14,7 @@ namespace ArcaneRestoration.World
         bool m_Spawned;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void EnsureInScene()
+        internal static void EnsureInScene()
         {
             if (FindAnyObjectByType<CleanableZone>() == null)
                 return;

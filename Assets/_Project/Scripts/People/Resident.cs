@@ -22,6 +22,9 @@ namespace ArcaneRestoration.People
         const float k_WaveDistance = 8f;
         const float k_LookDistance = 25f;
         const float k_ItemReach = 0.9f;
+        const float k_SeatViewAngle = 50f;
+        const float k_PersonalSpace = 0.7f;
+        static readonly float[] k_CustomerSpots = { -.75f, .75f };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -29,6 +32,8 @@ namespace ArcaneRestoration.People
             StartedHelping = null;
             s_Seats.Clear();
             s_Vendors.Clear();
+            s_Customers.Clear();
+            s_All.Clear();
         }
 
         ResidentSpot m_Spot;
@@ -49,6 +54,9 @@ namespace ArcaneRestoration.People
         Vector3 m_StandAfterSeat;
         static readonly Dictionary<Transform, Resident> s_Seats = new Dictionary<Transform, Resident>();
         static readonly Dictionary<Transform, Resident> s_Vendors = new Dictionary<Transform, Resident>();
+        static readonly Dictionary<(Transform, int), Resident> s_Customers = new Dictionary<(Transform, int), Resident>();
+        static readonly List<Resident> s_All = new List<Resident>();
+        (Transform, int)? m_CustomerSpot;
         Animator m_Animator;
         NavMeshAgent m_Agent;
         Vector3 m_GatherPoint;
@@ -122,15 +130,24 @@ namespace ArcaneRestoration.People
             Evaluate();
         }
 
-        void OnEnable() => GameFlow.StateChanged += OnGameState;
+        void OnEnable()
+        {
+            s_All.Add(this);
+            GameFlow.StateChanged += OnGameState;
+        }
 
-        void OnDisable() => GameFlow.StateChanged -= OnGameState;
+        void OnDisable()
+        {
+            s_All.Remove(this);
+            GameFlow.StateChanged -= OnGameState;
+        }
 
         void OnDestroy()
         {
             if (m_Zone != null)
                 m_Zone.ProgressChanged -= OnZoneProgress;
             LeaveSeat();
+            LeaveCustomerSpot();
             if (m_Stall != null)
                 s_Vendors.Remove(m_Stall);
             LetGoOfItems();
@@ -172,6 +189,7 @@ namespace ArcaneRestoration.People
                 StopCoroutine(m_Routine);
             m_Routine = null;
             LeaveSeat();
+            LeaveCustomerSpot();
             m_Busy = false;
             LetGoOfItems();
             StopWalking();
@@ -339,6 +357,8 @@ namespace ArcaneRestoration.People
             transform.SetPositionAndRotation(seatRoot, seatRotation);
             m_SeatPoseWeight = 1f;
             yield return new WaitForSeconds(Random.Range(9f, 18f));
+            for (float waited = 0f; waited < 8f && IsOccupied(m_StandAfterSeat); waited += .25f)
+                yield return new WaitForSeconds(.25f);
             m_Animator.SetBool("Sitting", false);
             start = transform.position;
             Vector3 offset = m_Model.localPosition;
@@ -385,17 +405,53 @@ namespace ArcaneRestoration.People
                 yield return StrollOnce();
                 yield break;
             }
-            var stall = stalls[Random.Range(0, stalls.Count)];
-            Vector3 front = stall.TransformPoint(new Vector3(Random.Range(-.8f, .8f), 0f, -1.6f));
+            var free = new List<(Transform, int)>();
+            foreach (var candidate in stalls)
+                for (int i = 0; i < k_CustomerSpots.Length; i++)
+                    if (!s_Customers.ContainsKey((candidate, i)))
+                        free.Add((candidate, i));
+            if (free.Count == 0)
+            {
+                yield return StrollOnce();
+                yield break;
+            }
+            var spot = free[Random.Range(0, free.Count)];
+            s_Customers[spot] = this;
+            m_CustomerSpot = spot;
+            var stall = spot.Item1;
+            Vector3 front = stall.TransformPoint(new Vector3(k_CustomerSpots[spot.Item2], 0f, -1.6f));
             if (!NavMesh.SamplePosition(front, out var hit, 1.2f, NavMesh.AllAreas))
+            {
+                LeaveCustomerSpot();
                 yield break;
-            yield return WalkTo(hit.position, 45f);
+            }
+            yield return WalkTo(hit.position, 45f, null, .25f);
             if (!m_LastWalkOk)
+            {
+                LeaveCustomerSpot();
                 yield break;
+            }
             m_Busy = true;
             FaceTowards(stall.position);
             yield return new WaitForSeconds(Random.Range(5f, 10f));
             m_Busy = false;
+            LeaveCustomerSpot();
+        }
+
+        void LeaveCustomerSpot()
+        {
+            if (m_CustomerSpot.HasValue)
+                s_Customers.Remove(m_CustomerSpot.Value);
+            m_CustomerSpot = null;
+        }
+
+        bool IsOccupied(Vector3 point)
+        {
+            foreach (var other in s_All)
+                if (other != this && other.state != ResidentState.Hidden
+                    && FlatDistance(other.transform.position, point) < k_PersonalSpace)
+                    return true;
+            return false;
         }
 
         IEnumerator SellAtMarket()
@@ -466,7 +522,9 @@ namespace ArcaneRestoration.People
             }
 
             bool waving = state == ResidentState.Waving && !walking && !m_Busy && distance < k_WaveDistance;
-            bool looking = !walking && distance < k_LookDistance;
+            // Seated, the body can't turn: only look at a player who is in front of the bench.
+            bool looking = !walking && distance < k_LookDistance
+                && (!m_Sitting || Vector3.Angle(transform.forward, toPlayer) < k_SeatViewAngle);
             float dt = Time.deltaTime;
             m_LookWeight = Mathf.MoveTowards(m_LookWeight, looking ? 1f : 0f, dt * 2f);
             m_WaveWeight = Mathf.MoveTowards(m_WaveWeight, waving ? 1f : 0f, dt * 3f);
@@ -494,8 +552,8 @@ namespace ArcaneRestoration.People
             if (m_Head != null && m_Camera != null && m_LookWeight > 0.001f)
             {
                 Vector3 local = transform.InverseTransformDirection(m_Camera.position - m_Head.position);
-                float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -70f, 70f);
-                float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -35f, 25f);
+                float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, m_Sitting ? -30f : -70f, m_Sitting ? 30f : 70f);
+                float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, m_Sitting ? -10f : -35f, m_Sitting ? 10f : 25f);
                 m_LookYaw = Mathf.LerpAngle(m_LookYaw, yaw, 8f * dt);
                 m_LookPitch = Mathf.LerpAngle(m_LookPitch, pitch, 8f * dt);
                 m_Head.rotation = Quaternion.AngleAxis(m_LookYaw * m_LookWeight, transform.up)

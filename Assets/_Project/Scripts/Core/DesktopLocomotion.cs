@@ -31,7 +31,7 @@ namespace ArcaneRestoration.Core
         static void ResetInstance() => s_Instance = null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<GameFlow>() != null && FindAnyObjectByType<DesktopLocomotion>() == null)
                 new GameObject("Desktop Locomotion").AddComponent<DesktopLocomotion>();
@@ -74,7 +74,7 @@ namespace ArcaneRestoration.Core
         public Vector2 ReadValue()
         {
             var keyboard = Keyboard.current;
-            if (!Application.isFocused || keyboard == null || GameFlow.state != GameState.Playing)
+            if (!Application.isFocused || keyboard == null || (GameFlow.state != GameState.Playing && GameFlow.state != GameState.Tutorial))
                 return Vector2.zero;
             float x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
             float y = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);

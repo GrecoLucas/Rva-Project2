@@ -6,6 +6,13 @@ namespace ArcaneRestoration.World
 {
     public class GraffitiSurface : MonoBehaviour
     {
+        // Washing: reach of the jet (graffiti units, with a minimum in metres), speed, and how much has to be washed
+        // by hand before the last specks come off by themselves.
+        const float k_WashRadius = .45f;
+        const float k_MinWashRadiusMetres = .3f;
+        const float k_WashSpeed = 2.5f;
+        const float k_CleanEnough = .85f;
+
         readonly List<Vector2> m_Starts = new List<Vector2>();
         readonly List<Vector2> m_Ends = new List<Vector2>();
         readonly List<float> m_Widths = new List<float>();
@@ -288,16 +295,18 @@ namespace ArcaneRestoration.World
                 return;
             float before = m_Zone.progress;
             var local = transform.InverseTransformPoint(point);
+            float radius = Mathf.Max(k_WashRadius, k_MinWashRadiusMetres / Mathf.Max(.01f, transform.lossyScale.x));
             float remaining = 0f;
             for (int i = 0; i < m_Starts.Count; i++)
             {
                 Vector2 center = (m_Starts[i] + m_Ends[i]) * 0.5f;
-                if (Vector2.Distance(new Vector2(local.x, local.y), new Vector2(center.x, center.y)) < 0.3f)
-                    m_Dirt[i] = Mathf.Max(0f, m_Dirt[i] - seconds * 1.8f);
+                if (Vector2.Distance(new Vector2(local.x, local.y), new Vector2(center.x, center.y)) < radius)
+                    m_Dirt[i] = Mathf.Max(0f, m_Dirt[i] - seconds * k_WashSpeed);
                 UpdateStroke(i);
                 remaining += m_Dirt[i];
             }
-            float next = remaining <= 0f ? 1f : Mathf.Min(0.9999f, 1f - remaining / m_Starts.Count);
+            float washed = 1f - remaining / m_Starts.Count;
+            float next = washed >= k_CleanEnough ? 1f : washed;
             if (next == progress)
                 return;
             m_Mesh.vertices = m_Vertices;

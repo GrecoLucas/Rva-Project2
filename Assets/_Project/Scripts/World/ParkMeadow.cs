@@ -20,7 +20,7 @@ namespace ArcaneRestoration.World
         static readonly Color k_LushGrass = new Color(0.24f, 0.63f, 0.23f);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void EnsureInScene()
+        internal static void EnsureInScene()
         {
             if (FindAnyObjectByType<CleanableZone>() == null)
                 return;

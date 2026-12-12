@@ -14,7 +14,7 @@ namespace ArcaneRestoration.Core
         XRInteractionSimulator m_Simulator;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<GameFlow>() != null && FindAnyObjectByType<SimulatorInputGuard>() == null)
                 new GameObject("Simulator Input Guard").AddComponent<SimulatorInputGuard>();

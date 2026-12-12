@@ -118,15 +118,15 @@ namespace ArcaneRestoration.People
 
             var agent = root.AddComponent<NavMeshAgent>();
             agent.enabled = false;
-            agent.radius = 0.25f;
+            agent.radius = 0.38f;
             agent.height = height;
             agent.speed = m_WalkSpeed * Random.Range(0.9f, 1.1f);
             agent.angularSpeed = 360f;
             agent.acceleration = 6f;
             agent.stoppingDistance = 0.3f;
             agent.autoBraking = true;
-            agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
-            agent.avoidancePriority = helper ? 40 : 60;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.MedQualityObstacleAvoidance;
+            agent.avoidancePriority = (helper ? 35 : 55) + index % 8;
 
             var resident = root.AddComponent<Resident>();
             resident.Init(spot, model, animator, helper, gather, height);

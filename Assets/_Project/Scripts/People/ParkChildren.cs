@@ -60,7 +60,7 @@ namespace ArcaneRestoration.People
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             if (FindAnyObjectByType<CleanableZone>() != null && FindAnyObjectByType<ParkChildren>() == null)
                 new GameObject("Children in the Park").AddComponent<ParkChildren>();
@@ -186,7 +186,8 @@ namespace ArcaneRestoration.People
             }
             var agent = root.AddComponent<NavMeshAgent>();
             agent.height = height;
-            agent.radius = .2f;
+            agent.radius = .28f;
+            agent.avoidancePriority = 65 + index;
             agent.speed = 1.6f;
             agent.acceleration = 4f;
             agent.angularSpeed = 300f;
