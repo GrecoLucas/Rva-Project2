@@ -35,6 +35,9 @@ namespace ArcaneRestoration.World
         [Tooltip("Seconds for the streets outside the zones to fill with colour.")]
         [SerializeField] float m_ColourTime = 2.5f;
 
+        [Tooltip("Volume of the finale music (Resources/Music/FinaleMusic).")]
+        [SerializeField, Range(0f, 1f)] float m_MusicVolume = 0.5f;
+
         struct Participant
         {
             public Transform transform;
@@ -70,6 +73,7 @@ namespace ArcaneRestoration.World
                 yield return new WaitForSeconds(0.25f);
 
             celebrating = true;
+            PlayMusic();
             Fireworks.Launch(centre);
             StartCoroutine(SparkleRing());
             StartCoroutine(FillOutsideColour());
@@ -84,6 +88,19 @@ namespace ArcaneRestoration.World
             yield return new WaitForSeconds(m_CelebrationTime);
             if (GameFlow.instance != null && GameFlow.state == GameState.Finale)
                 GameFlow.instance.SetState(GameState.Summary);
+        }
+
+        /// <summary>Plays the finale music once, over the celebration and the summary. Without the file, the finale has no music.</summary>
+        void PlayMusic()
+        {
+            var clip = Resources.Load<AudioClip>("Music/FinaleMusic");
+            if (clip == null)
+                return;
+            var source = gameObject.AddComponent<AudioSource>();
+            source.clip = clip;
+            source.spatialBlend = 0f;
+            source.volume = m_MusicVolume;
+            source.Play();
         }
 
         /// <summary>Gives everyone an evenly spaced place on the circle: people and pets alternate, kept in angle order.</summary>

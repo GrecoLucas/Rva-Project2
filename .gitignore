@@ -107,3 +107,7 @@ $RECYCLE.BIN/
 # ---------------------------------------------------------------------
 .claude/worktrees/
 .claude/settings.local.json
+
+# Commercial song, kept out of the repository (see the finale in the README)
+/Assets/_Project/Resources/Music/
+/Assets/_Project/Resources/Music.meta

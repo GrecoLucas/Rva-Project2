@@ -719,6 +719,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
     - it gives every resident, park child and pet an evenly spaced slot on a circle around `Plaza_Center`, with people and pets mixed. The radius grows with the crowd (1.6 m each, 5 to 9 m, outside the plinth), and each slot is snapped to the NavMesh;
     - everyone walks to their slot and keeps turning to face the player, wherever the player goes;
     - when everyone has arrived (or after 15 s) the circle celebrates (`FinaleCircle.celebrating`): residents and children cheer every 2–4 s, pets hop, sparkles go around the circle in the bin colours, the streets outside the zones get their colour (`CityColorMap.outsideColour`), with a sound and a haptic pulse;
+    - the finale music plays once (`Resources/Music/FinaleMusic.ogg`, 46 s). The file is **not in the repository** because the song is commercial; without it the finale just has no music;
     - `World/Fireworks.cs` adds confetti and fireworks above the roofs: an opening barrage, then a few rockets until the end;
     - 9 s later it switches to `Summary`. The circle stays and keeps cheering.
   - Changes to the actors: `Resident.GatherAt`, `Pet.GatherAt` and `ParkChildren.GatherAt` take the slot; rats, cockroaches and birds are already gone at 100%.
