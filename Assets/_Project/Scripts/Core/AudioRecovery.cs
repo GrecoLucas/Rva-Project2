@@ -17,6 +17,7 @@ namespace ArcaneRestoration
         const float k_SettleSeconds = .5f;
         const float k_CheckInterval = .25f;
         const float k_MaxWait = 30f;
+        const float k_SongSeconds = 10f;
 
         Coroutine m_Recovery;
 
@@ -50,15 +51,18 @@ namespace ArcaneRestoration
             while (!IsAudioAllowed() && Time.realtimeSinceStartup < end)
                 yield return new WaitForSecondsRealtime(k_CheckInterval);
 
-            // Opening a new output stops every sound: start the loops again.
-            var loops = new List<AudioSource>();
+            // Opening a new output stops every sound: go on with the loops and the music.
+            var playing = new List<(AudioSource source, float time)>();
             foreach (var source in FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude))
-                if (source.loop && source.isPlaying)
-                    loops.Add(source);
+                if (source.isPlaying && source.clip != null && (source.loop || source.clip.length > k_SongSeconds))
+                    playing.Add((source, source.time));
             bool reopened = AudioSettings.Reset(AudioSettings.GetConfiguration());
-            foreach (var source in loops)
+            foreach (var (source, time) in playing)
                 if (source != null && source.isActiveAndEnabled)
+                {
                     source.Play();
+                    source.time = time;
+                }
             Debug.Log($"{nameof(AudioRecovery)}: audio output reopened: {reopened}, allowed by the system: {IsAudioAllowed()}.");
             m_Recovery = null;
         }

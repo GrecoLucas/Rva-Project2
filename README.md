@@ -443,6 +443,7 @@ Key components:
 | `StartMenu` | The settings screen in the taxi (Tutorial, Turn, Comfort vignette, Quit) |
 | `HandTablet` | The tablet in the left hand: tutorial page, progress page and notifications |
 | `SceneInstallers` | Installs the parts of the city built by code again when Restart or Menu reloads the scene |
+| `MusicPlayer` | Loops the background music (`Resources/Music/BackgroundMusic.ogg`), also through Restart and Menu, and crossfades to the finale music and back. Both songs are commercial, so they are **not in the repository**: copy them into that folder before a build |
 | `AudioRecovery` | Opens a new audio output when the Quest wakes up, because one opened while it sleeps stays muted |
 | `WristMenu` | The tablet's progress page: zone progress, stats, Hints, Restart and Menu |
 | `ComfortSettings` | Applies smooth/snap turn and the tunneling vignette from `GameSettings` to the rig |
@@ -719,7 +720,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
     - it gives every resident, park child and pet an evenly spaced slot on a circle around `Plaza_Center`, with people and pets mixed. The radius grows with the crowd (1.6 m each, 5 to 9 m, outside the plinth), and each slot is snapped to the NavMesh;
     - everyone walks to their slot and keeps turning to face the player, wherever the player goes;
     - when everyone has arrived (or after 15 s) the circle celebrates (`FinaleCircle.celebrating`): residents and children cheer every 2–4 s, pets hop, sparkles go around the circle in the bin colours, the streets outside the zones get their colour (`CityColorMap.outsideColour`), with a sound and a haptic pulse;
-    - the finale music (`Resources/Music/FinaleMusic.ogg`, 46 s) starts as soon as the city is clean, while everyone walks to the circle, and plays once. The fireworks go up at its second 17 (`Fireworks At` on `Finale Circle`). The file is **not in the repository** because the song is commercial; without it the finale just has no music;
+    - the background music fades out while the finale music (`Resources/Music/FinaleMusic.ogg`, 46 s) fades in. It starts as soon as the city is clean, while everyone walks to the circle, and plays once. The fireworks go up at its second 17 (`Fireworks At` on `Finale Circle`). The file is **not in the repository** because the song is commercial; without it the finale just has no music;
     - `World/Fireworks.cs` adds confetti and fireworks above the roofs: an opening barrage, then a few rockets until the end;
     - 9 s after the fireworks start it switches to `Summary`. The circle stays and keeps cheering.
   - Changes to the actors: `Resident.GatherAt`, `Pet.GatherAt` and `ParkChildren.GatherAt` take the slot; rats, cockroaches and birds are already gone at 100%.

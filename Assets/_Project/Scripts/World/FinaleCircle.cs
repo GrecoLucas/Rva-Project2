@@ -70,7 +70,7 @@ namespace ArcaneRestoration.World
         {
             Vector3 centre = m_Centre != null ? m_Centre.position : Vector3.zero;
             // The music plays while everyone walks to the circle, so nobody waits for the fireworks in silence.
-            var music = PlayMusic();
+            var music = MusicPlayer.PlayFinale(m_MusicVolume);
             AssignSlots(centre);
 
             float end = Time.time + m_MaxWait;
@@ -97,20 +97,6 @@ namespace ArcaneRestoration.World
             yield return new WaitForSeconds(m_CelebrationTime);
             if (GameFlow.instance != null && GameFlow.state == GameState.Finale)
                 GameFlow.instance.SetState(GameState.Summary);
-        }
-
-        /// <summary>Plays the finale music once, from the walk to the circle to the summary. Without the file, the finale has no music.</summary>
-        AudioSource PlayMusic()
-        {
-            var clip = Resources.Load<AudioClip>("Music/FinaleMusic");
-            if (clip == null)
-                return null;
-            var source = gameObject.AddComponent<AudioSource>();
-            source.clip = clip;
-            source.spatialBlend = 0f;
-            source.volume = m_MusicVolume;
-            source.Play();
-            return source;
         }
 
         /// <summary>Gives everyone an evenly spaced place on the circle: people and pets alternate, kept in angle order.</summary>

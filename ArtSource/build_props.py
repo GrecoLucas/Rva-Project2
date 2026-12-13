@@ -7,7 +7,7 @@ FBX per prop into the Unity project and saves the .blend next to this script.
 
 Run (Blender 4.2+):
     blender --background --factory-startup --python ArtSource/build_props.py
-Only some props (leaves the other files, the palette and the .blend alone):
+Only some props (leaves the other models and the .blend alone):
     blender --background --factory-startup --python ArtSource/build_props.py -- Playground_Swing
 
 Conventions: Blender Z-up, 1 unit = 1 m, the "front" of a prop faces +Y.
@@ -18,6 +18,7 @@ import random
 import sys
 
 import bmesh
+from mathutils import noise
 import bpy
 from mathutils import Euler, Matrix, Vector
 
@@ -68,6 +69,20 @@ PALETTE = [
     ("play_yellow", (0.99, 0.78, 0.18)),
     ("play_blue", (0.20, 0.52, 0.90)),
     ("crystal", (0.62, 0.86, 1.00)),
+    ("plastic_light", (0.74, 0.90, 0.98)),
+    ("glass_dark", (0.10, 0.34, 0.18)),
+    ("glass_shine", (0.52, 0.82, 0.58)),
+    ("paper", (0.90, 0.88, 0.81)),
+    ("paper_shade", (0.76, 0.74, 0.68)),
+    ("ink", (0.22, 0.22, 0.24)),
+    ("banana_inner", (1.00, 0.95, 0.74)),
+    ("apple_flesh", (0.98, 0.92, 0.70)),
+    ("apple_dark", (0.66, 0.10, 0.12)),
+    ("cardboard_dark", (0.55, 0.39, 0.23)),
+    ("tape", (0.86, 0.74, 0.52)),
+    ("bag_shine", (0.21, 0.22, 0.25)),
+    ("gold", (0.88, 0.70, 0.30)),
+    ("coffee", (0.62, 0.43, 0.25)),
 ]
 INDEX = {name: i for i, (name, _) in enumerate(PALETTE)}
 CELLS = 8
@@ -116,6 +131,7 @@ class MeshBuilder:
         self.name = name
         self.bm = bmesh.new()
         self.colours = []
+        self.smooth_angle = None  # Degrees: edges sharper than this stay hard. None: everything is flat.
 
     def _assign(self, verts, colour):
         if colour not in INDEX:
@@ -201,6 +217,85 @@ class MeshBuilder:
             self.bm.faces.new((front[i], front[j], back[j], back[i]))
         return self._assign(front + back, colour)
 
+    def faces(self, items):
+        """Makes faces from (verts, colour) pairs."""
+        for verts, colour in items:
+            if colour not in INDEX:
+                raise KeyError(colour)
+            if colour not in self.colours:
+                self.colours.append(colour)
+            self.bm.faces.new(verts).material_index = self.colours.index(colour)
+
+    def lathe(self, profile, colours, seg=16, shape=None, matrix=None):
+        """
+        A turned shape. The profile is a list of (radius, z) points from bottom to top, and colours has one entry for each
+        band between two points: a name, or a function of the segment index. shape(angle, z) multiplies the radius, for
+        dents. A radius of 0 closes the shape.
+        """
+        matrix = matrix or Matrix.Identity(4)
+        rings = []
+        for r, z in profile:
+            if r == 0:
+                rings.append([self.bm.verts.new(matrix @ Vector((0, 0, z)))])
+                continue
+            ring = []
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                k = r * (shape(a, z) if shape else 1.0)
+                ring.append(self.bm.verts.new(matrix @ Vector((math.cos(a) * k, math.sin(a) * k, z))))
+            rings.append(ring)
+        items = []
+        for k, (ra, rb) in enumerate(zip(rings, rings[1:])):
+            colour = colours[k]
+            for i in range(seg):
+                j = (i + 1) % seg
+                quad = [ra[i % len(ra)], ra[j % len(ra)], rb[j % len(rb)], rb[i % len(rb)]]
+                verts = [v for n, v in enumerate(quad) if v not in quad[:n]]
+                if len(verts) > 2:
+                    items.append((verts, colour(i) if callable(colour) else colour))
+        self.faces(items)
+
+    def pipe(self, path, radii, colour, seg=6):
+        """A closed tube through the points of a path."""
+        path = [Vector(p) for p in path]
+        rings = []
+        side = None
+        for n, p in enumerate(path):
+            way = (path[min(n + 1, len(path) - 1)] - path[max(n - 1, 0)]).normalized()
+            if side is None:
+                side = way.orthogonal().normalized()
+            side = (side - way * side.dot(way)).normalized()
+            up = way.cross(side)
+            r = radii[n] if isinstance(radii, (list, tuple)) else radii
+            rings.append([self.bm.verts.new(p + (side * math.cos(2 * math.pi * i / seg)
+                                                 + up * math.sin(2 * math.pi * i / seg)) * r) for i in range(seg)])
+        items = [(rings[0], colour), (rings[-1], colour)]
+        for ra, rb in zip(rings, rings[1:]):
+            items += [([ra[i], ra[(i + 1) % seg], rb[(i + 1) % seg], rb[i]], colour) for i in range(seg)]
+        self.faces(items)
+
+    def crumple(self, center, scale, amount, freq, colour, crease, seed, subdiv=3, shape=None):
+        """A crumpled ball: sharp folds from ridged noise, with the deepest faces in the crease colour."""
+        r = bmesh.ops.create_icosphere(self.bm, subdivisions=subdiv, radius=1.0)
+        offset = Vector((seed * 7.3, seed * 3.1, seed * 5.7))
+        depth = {}
+        for v in r["verts"]:
+            way = v.co.normalized()
+            fold = 1.0 - abs(noise.noise(way * freq + offset)) * 2.0
+            fold = fold * 0.7 + (noise.noise(way * freq * 2.1 - offset) * 0.5 + 0.5) * 0.3
+            depth[v] = fold
+            k = 1.0 - amount * (1.0 - fold)
+            co = Vector((way.x * scale[0], way.y * scale[1], way.z * scale[2])) * k
+            v.co = Vector(center) + (shape(co, way) if shape else co)
+        self._assign(r["verts"], colour)
+        if crease not in self.colours:
+            self.colours.append(crease)
+        limit = sorted(depth.values())[len(depth) // 3]
+        for f in {f for v in r["verts"] for f in v.link_faces}:
+            if sum(depth[v] for v in f.verts) / len(f.verts) < limit:
+                f.material_index = self.colours.index(crease)
+        return r["verts"]
+
     def build(self, palette_mat, origin="base"):
         bm = self.bm
         bm.normal_update()
@@ -211,7 +306,7 @@ class MeshBuilder:
             for loop in f.loops:
                 loop[uv].uv = (u, v)
             f.material_index = 0
-            f.smooth = False
+            f.smooth = self.smooth_angle is not None
         xs = [v.co.x for v in bm.verts]
         ys = [v.co.y for v in bm.verts]
         zs = [v.co.z for v in bm.verts]
@@ -222,6 +317,8 @@ class MeshBuilder:
         mesh = bpy.data.meshes.new(self.name)
         bm.to_mesh(mesh)
         bm.free()
+        if self.smooth_angle is not None:
+            mesh.set_sharp_from_angle(angle=math.radians(self.smooth_angle))
         mesh.materials.append(palette_mat)
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
@@ -242,85 +339,287 @@ def ecoponto(colour):
     return b
 
 
+def dent(angle, height, depth, width=0.9, tall=0.03):
+    """A dent for lathe(): how much the radius shrinks around one spot."""
+    def shape(a, z):
+        d = math.atan2(math.sin(a - angle), math.cos(a - angle)) / width
+        return 1.0 - depth * math.exp(-d * d - ((z - height) / tall) ** 2)
+    return shape
+
+
+def garbage_bag(b, center, size, seed, drawstring=True):
+    """A full bag, with pleats that run into a tied neck."""
+    off = Vector((seed * 3.7, seed * 1.9, 0))
+    seg = 24
+
+    def shape(a, z):
+        lumps = noise.noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, z * 2.4)) + off) * 0.17
+        pleat = (0.5 + 0.5 * math.cos(a * 12)) * 0.16 * max(0.0, min(1.0, (z - 0.45) / 0.5))
+        return 1.0 + lumps - pleat
+
+    profile = [(0, 0.02), (0.55, 0.0), (0.86, 0.10), (0.98, 0.28), (1.0, 0.48), (0.94, 0.70), (0.78, 0.92),
+               (0.52, 1.10), (0.26, 1.22), (0.13, 1.30), (0.12, 1.34), (0.24, 1.46), (0.30, 1.52), (0.10, 1.44), (0, 1.40)]
+
+    def stripe(i):
+        return "bag_shine" if i % 8 in (2, 3) else "black"
+
+    colours = ["black", "black", "black", "black", stripe, stripe, stripe, stripe, stripe,
+               "black", "black", "black", "black", "black"]
+    m = Matrix.Translation(Vector(center)) @ Matrix.Diagonal((size, size * 0.97, size, 1.0))
+    b.lathe(profile, colours, seg=seg, shape=shape, matrix=m)
+    if drawstring:
+        ring = [m @ Vector((math.cos(t) * 0.15, math.sin(t) * 0.15, 1.32)) for t in
+                (2 * math.pi * k / 10 for k in range(11))]
+        b.pipe(ring, 0.028 * size, "eco_yellow", seg=5)
+        for side in (-1, 1):
+            b.pipe([m @ Vector(q) for q in ((0.14, 0, 1.32), (0.30, side * 0.14, 1.36), (0.42, side * 0.20, 1.22),
+                                             (0.46, side * 0.18, 1.04))], 0.024 * size, "eco_yellow", seg=5)
+
+
+def open_box(b, center, size, turn=0.0, seed=0):
+    """An open cardboard box with four loose flaps, tape and arrows."""
+    w, d, h = size
+    t = 0.010
+    first = len(b.bm.verts)
+    b.box((0, 0, t / 2), (w, d, t), "cardboard_dark")
+    for side in (-1, 1):
+        b.box((0, side * (d / 2 - t / 2), h / 2), (w, t, h), "cardboard")
+        b.box((side * (w / 2 - t / 2), 0, h / 2), (t, d - 2 * t, h), "cardboard")
+        # The inside is in shadow.
+        b.box((0, side * (d / 2 - t - 0.001), h / 2), (w - 2 * t, 0.002, h - 0.01), "cardboard_dark")
+        b.box((side * (w / 2 - t - 0.001), 0, h / 2), (0.002, d - 2 * t, h - 0.01), "cardboard_dark")
+        # Flaps: the long ones hang outwards, the short ones stand up at different angles.
+        a = math.radians(38 if side > 0 else 14)
+        n = d * 0.27
+        b.box((0, side * (d / 2 + math.cos(a) * n / 2), h + math.sin(a) * n / 2), (w - 0.01, n, 0.007), "cardboard",
+              rot=(side * a, 0, 0))
+        a = math.radians(68 if side > 0 else 120)
+        n = w * 0.22
+        b.box((side * (w / 2 + math.cos(a) * n / 2), 0, h + math.sin(a) * n / 2), (n, d - 0.03, 0.007), "cardboard",
+              rot=(0, -side * a, 0))
+    # Tape over the bottom seam, a label, and two "this way up" arrows.
+    for side in (-1, 1):
+        b.box((side * w / 2, 0, h * 0.22), (0.003, 0.055, h * 0.44), "tape")
+    y = d / 2
+    b.box((-w * 0.22, y, h * 0.50), (w * 0.34, 0.003, h * 0.40), "white")
+    for k in range(3):
+        b.box((-w * 0.22 - (0.02 if k == 2 else 0), y + 0.001, h * (0.60 - k * 0.09)),
+              (w * (0.26 if k < 2 else 0.17), 0.003, h * 0.035), "ink")
+    for x in (w * 0.16, w * 0.32):
+        b.box((x, y, h * 0.42), (w * 0.035, 0.003, h * 0.28), "cardboard_dark")
+        b.plate([(x - w * 0.055, h * 0.55), (x + w * 0.055, h * 0.55), (x, h * 0.72)], y, y + 0.0015, "cardboard_dark")
+    move = Matrix.Translation(Vector(center)) @ Matrix.Rotation(turn, 4, "Z")
+    for v in list(b.bm.verts)[first:]:
+        v.co = move @ v.co
+
+
 def trash_items():
     items = []
 
+    # A crushed water bottle: ribs, a wrapped label, a neck ring and a screw cap.
     b = MeshBuilder("Trash_PlasticBottle")
-    b.cyl((0, 0, 0.11), 0.05, 0.05, 0.22, "plastic_blue", seg=8)
-    b.cyl((0, 0, 0.12), 0.052, 0.052, 0.08, "white", seg=8)
-    b.cyl((0, 0, 0.25), 0.05, 0.022, 0.06, "plastic_blue", seg=8)
-    b.cyl((0, 0, 0.295), 0.025, 0.025, 0.03, "eco_blue", seg=8)
+    b.smooth_angle = 40
+    profile = [(0, 0.012), (0.030, 0.0), (0.045, 0.005), (0.050, 0.022), (0.050, 0.050), (0.045, 0.057), (0.050, 0.064),
+               (0.050, 0.082), (0.045, 0.089), (0.050, 0.096), (0.0515, 0.098), (0.0515, 0.112), (0.0515, 0.150),
+               (0.0515, 0.164), (0.050, 0.166), (0.050, 0.180), (0.045, 0.187), (0.050, 0.194), (0.048, 0.214),
+               (0.038, 0.240), (0.022, 0.262), (0.0165, 0.272), (0.0165, 0.278), (0.0215, 0.279), (0.0215, 0.283),
+               (0.0165, 0.284), (0.0165, 0.287), (0.0195, 0.288), (0.0195, 0.306), (0.0165, 0.310), (0, 0.310)]
+
+    def water(i):
+        return "plastic_light" if i % 8 in (1, 2) else "plastic_blue"
+
+    colours = [water] * 10 + ["eco_blue", lambda i: "white" if i % 9 < 6 else "eco_blue", "eco_blue"] + [water] * 7 \
+        + ["plastic_blue", "plastic_light", "plastic_light", "plastic_light", "plastic_blue", "plastic_blue"] + ["eco_blue"] * 4
+    b.lathe(profile, colours, seg=18, shape=dent(0.6, 0.125, 0.30))
     items.append(b)
 
+    # A dented drink can with an open tab.
     b = MeshBuilder("Trash_Can")
-    b.cyl((0, 0, 0.085), 0.045, 0.045, 0.17, "red", seg=10)
-    b.cyl((0, 0, 0.09), 0.046, 0.046, 0.05, "white", seg=10)
-    b.cyl((0, 0, 0.172), 0.042, 0.042, 0.012, "metal", seg=10)
-    b.cyl((0, 0, -0.002), 0.042, 0.042, 0.012, "metal", seg=10)
+    b.smooth_angle = 40
+    profile = [(0, 0.010), (0.030, 0.008), (0.034, 0.0), (0.038, 0.003), (0.046, 0.018)] \
+        + [(0.046, 0.018 + 0.136 * k / 8) for k in range(1, 9)] \
+        + [(0.040, 0.170), (0.0415, 0.174), (0.0405, 0.179), (0.0375, 0.179), (0.036, 0.172), (0, 0.172)]
+
+    def wave(k):
+        return lambda i: "white" if (i + k) % 9 in (0, 1, 2) else "apple_dark" if (i + k) % 9 == 3 else "red"
+
+    colours = ["metal", "metal", "light_grey", "metal"] + ["apple_dark"] + [wave(k) for k in range(6)] + ["apple_dark"] \
+        + ["light_grey", "light_grey", "white", "metal", "metal", "light_grey"]
+    b.lathe(profile, colours, seg=18, shape=dent(3.6, 0.085, 0.24, width=0.7, tall=0.035))
+    b.cyl((0.016, 0, 0.1725), 0.011, 0.011, 0.002, "black", seg=10)
+    b.box((-0.006, 0, 0.176), (0.026, 0.015, 0.002), "light_grey", rot=(0, math.radians(14), 0))
     items.append(b)
 
+    # A thin shopping bag, half collapsed, with its two handles up.
     b = MeshBuilder("Trash_PlasticBag")
-    b.sphere((0, 0, 0), 0.16, "white", subdiv=1, scale=(1, 0.8, 0.55), jitter=0.035)
-    b.box((0.05, 0, 0.09), (0.03, 0.10, 0.06), "white", rot=(0, 0.4, 0))
+    b.smooth_angle = 28
+
+    def slump(co, way):
+        k = 1.0 - 0.30 * max(0.0, way.z)
+        return Vector((co.x * k, co.y * k, max(co.z, -0.058)))
+
+    b.crumple((0, 0, 0), (0.155, 0.125, 0.085), 0.34, 1.9, "white", "light_grey", 4, shape=slump)
+    for side in (-1, 1):
+        b.pipe([(-0.055, side * 0.028, 0.050), (-0.052, side * 0.040, 0.095), (-0.026, side * 0.052, 0.124),
+                (0.012, side * 0.054, 0.126), (0.040, side * 0.044, 0.098), (0.048, side * 0.030, 0.050)],
+               [0.014, 0.009, 0.007, 0.007, 0.009, 0.014], "white", seg=5)
     items.append(b)
 
+    # A folded newspaper, slightly curled, with a headline, a photo and columns.
     b = MeshBuilder("Trash_Newspaper")
-    b.box((0, 0, 0), (0.36, 0.26, 0.025), "light_grey")
-    b.box((0.01, 0.01, 0.02), (0.34, 0.25, 0.015), "white", rot=(0, 0, math.radians(7)))
-    for k, y in enumerate((0.07, 0.02, -0.03, -0.08)):
-        b.box((-0.02, y, 0.0285), (0.26 if k else 0.30, 0.02, 0.002), "dark_grey", rot=(0, 0, math.radians(7)))
+
+    def curl(y, level):
+        return level + 0.10 * max(0.0, y - 0.02) ** 1.5 + 0.12 * max(0.0, -y - 0.09) ** 1.5
+
+    def sheet(y0, y1, x0, x1, level, thick, colour, steps=8):
+        b.ribbon([(y0 + (y1 - y0) * k / steps, curl(y0 + (y1 - y0) * k / steps, level)) for k in range(steps + 1)],
+                 x0, x1, 0.0, thick, colour)
+
+    for k in range(5):
+        shift = (0.0, 0.006, -0.004, 0.003, 0.0)[k]
+        sheet(-0.138, 0.134 - 0.004 * k, -0.182 + shift, 0.182 + shift, k * 0.0062, 0.0046,
+              "paper" if k % 2 == 0 else "paper_shade")
+    b.bar((-0.181, -0.138, 0.0146), (0.181, -0.138, 0.0146), 0.0146, "paper_shade", seg=8)
+    top = 4 * 0.0062 + 0.0044
+    sheet(0.086, 0.114, -0.150, 0.150, top, 0.0012, "ink", 2)
+    sheet(0.074, 0.078, -0.168, 0.168, top, 0.0012, "ink", 1)
+    sheet(-0.040, 0.060, -0.168, -0.010, top, 0.0012, "eco_grey", 3)
+    sheet(-0.030, 0.000, -0.150, -0.030, top + 0.0004, 0.0012, "leaf_green", 1)
+    b.cyl((-0.052, 0.036, curl(0.036, top) + 0.0014), 0.012, 0.012, 0.0010, "eco_yellow", seg=8)
+    for k in range(6):
+        y = 0.052 - k * 0.018
+        sheet(y - 0.007, y, 0.010, 0.168 - (0.04 if k == 5 else 0), top, 0.0010, "stone_dark", 1)
+    for x0, x1 in ((-0.168, -0.066), (-0.050, 0.052), (0.068, 0.168)):
+        for k in range(3):
+            y = -0.062 - k * 0.018
+            sheet(y - 0.007, y, x0, x1 - (0.03 if k == 2 else 0), top, 0.0010, "stone_dark", 1)
     items.append(b)
 
     b = MeshBuilder("Trash_CardboardBox")
-    b.box((0, 0, 0), (0.46, 0.36, 0.30), "cardboard")
-    b.box((0, 0, 0.152), (0.47, 0.08, 0.006), "cream")
-    b.box((0, 0.26, 0.20), (0.44, 0.17, 0.012), "cardboard", rot=(math.radians(-35), 0, 0))
+    open_box(b, (0, 0, 0), (0.42, 0.34, 0.29))
     items.append(b)
 
+    # A green wine bottle: streaks of light on the glass, a paper label and gold foil.
     b = MeshBuilder("Trash_GlassBottle")
-    b.cyl((0, 0, 0.12), 0.045, 0.045, 0.24, "glass_green", seg=8)
-    b.cyl((0, 0, 0.10), 0.047, 0.047, 0.08, "cream", seg=8)
-    b.cyl((0, 0, 0.28), 0.045, 0.016, 0.08, "glass_green", seg=8)
-    b.cyl((0, 0, 0.355), 0.016, 0.016, 0.07, "glass_green", seg=8)
+    b.smooth_angle = 40
+
+    def glass(i):
+        return "glass_shine" if i in (3, 4) else "glass_green" if i in (2, 5, 12) else "glass_dark"
+
+    profile = [(0, 0.020), (0.028, 0.004), (0.036, 0.0), (0.045, 0.006), (0.045, 0.060), (0.0462, 0.061), (0.0462, 0.074),
+               (0.0462, 0.132), (0.0462, 0.145), (0.045, 0.146), (0.045, 0.215), (0.042, 0.238), (0.030, 0.262),
+               (0.019, 0.282), (0.0165, 0.300), (0.0180, 0.301), (0.0175, 0.365), (0.0165, 0.366), (0.0200, 0.368),
+               (0.0200, 0.380), (0.0170, 0.385), (0.0120, 0.385), (0.0115, 0.350), (0, 0.350)]
+    colours = [glass] * 5 + ["gold", lambda i: "eco_green_dark" if i % 16 in (2, 3, 4, 5) else "cream", "gold"] + [glass] * 6 \
+        + ["gold", "gold", "gold"] + [glass] * 4 + ["black", "black"]
+    b.lathe(profile, colours, seg=16)
     items.append(b)
 
+    # A jam jar with leftovers, a fruit label and a metal lid.
     b = MeshBuilder("Trash_GlassJar")
-    b.cyl((0, 0, 0.065), 0.06, 0.06, 0.13, "glass_clear", seg=10)
-    b.cyl((0, 0, 0.07), 0.062, 0.062, 0.06, "cream", seg=10)
-    b.cyl((0, 0, 0.14), 0.063, 0.063, 0.025, "red", seg=10)
+    b.smooth_angle = 40
+
+    def clear(i):
+        return "white" if i in (4, 5) else "glass_clear"
+
+    profile = [(0, 0.006), (0.046, 0.003), (0.052, 0.0), (0.059, 0.008), (0.060, 0.024), (0.060, 0.034), (0.0612, 0.035),
+               (0.0612, 0.084), (0.060, 0.085), (0.060, 0.100), (0.054, 0.113), (0.050, 0.118), (0.050, 0.123), (0, 0.123)]
+    colours = ["red", "red", "red", "red", lambda i: "red" if i % 5 else "apple_dark", clear, "cream", clear, clear, clear,
+               clear, clear, clear]
+    b.lathe(profile, colours, seg=20)
+    for a in (0.0, math.pi):
+        turn = Matrix.Rotation(a, 4, "Z")
+        for (dx, dz, r, colour) in ((-0.008, 0.056, 0.011, "red"), (0.010, 0.054, 0.010, "apple_dark"), (0.002, 0.071, 0.006, "leaf_green")):
+            at = turn @ Vector((dx, 0.0605, dz))
+            b.cyl(at, r, r, 0.004, colour, seg=8, rot=(math.radians(90), 0, a))
+    lid = Matrix.Translation((0.002, 0, 0.126)) @ Matrix.Rotation(math.radians(4), 4, "Y")
+    b.lathe([(0, 0.0), (0.055, 0.0), (0.057, 0.003), (0.057, 0.017), (0.054, 0.021), (0.048, 0.021), (0.046, 0.019), (0, 0.019)],
+            ["light_grey", "red", lambda i: "red" if i % 2 else "apple_dark", "red", "white", "red", "red"], seg=24, matrix=lid)
     items.append(b)
 
+    # A banana peel: four strips that fall open around the stem, yellow outside and cream inside.
     b = MeshBuilder("Trash_BananaPeel")
-    b.sphere((0, 0, 0.03), 0.035, "banana", subdiv=1)
-    for k in range(3):
-        a = k * 2 * math.pi / 3
-        c = (math.cos(a) * 0.085, math.sin(a) * 0.085, 0.012)
-        b.box(c, (0.17, 0.045, 0.014), "banana", rot=(0, math.radians(18), a))
-        tip = (math.cos(a) * 0.17, math.sin(a) * 0.17, -0.012)
-        b.box(tip, (0.02, 0.04, 0.012), "banana_tip", rot=(0, math.radians(18), a))
-    b.box((0, 0, 0.075), (0.02, 0.02, 0.05), "banana_tip")
+    b.smooth_angle = 50
+    for k, (length, turn) in enumerate(((0.175, 0.1), (0.150, 1.75), (0.180, 3.2), (0.140, 4.75))):
+        steps = 8
+        top, under = [], []
+        for n in range(steps + 1):
+            t = n / steps
+            r = 0.012 + length * math.sin(t * 1.35) / math.sin(1.35)
+            z = 0.052 * (1 - t) ** 1.6 + 0.018 * math.sin(t * math.pi) + 0.030 * max(0.0, t - 0.72) / 0.28 * (k % 2)
+            half = 0.030 * math.sin(math.pi * (0.16 + 0.80 * t)) + 0.002
+            a = turn + 0.25 * t * (1 if k % 2 else -1)
+            for row, down in ((top, 0.0), (under, 0.005)):
+                row.append([b.bm.verts.new((math.cos(a) * r - math.sin(a) * half * u, math.sin(a) * r + math.cos(a) * half * u,
+                                            z - abs(u) * 0.010 - down)) for u in (-1, 0, 1)])
+        skin = []
+        for n in range(steps):
+            spot = "banana_tip" if n == steps - 1 else "eco_yellow_dark" if (n * 3 + k) % 7 == 2 else "banana"
+            for u in range(2):
+                skin.append(([top[n][u], top[n][u + 1], top[n + 1][u + 1], top[n + 1][u]], spot if u else "banana" if n < steps - 1 else spot))
+                skin.append(([under[n][u], under[n][u + 1], under[n + 1][u + 1], under[n + 1][u]], "banana_inner"))
+            for u in (0, 2):
+                skin.append(([top[n][u], top[n + 1][u], under[n + 1][u], under[n][u]], "banana_inner"))
+        for n in (0, steps):
+            skin.append(([top[n][0], top[n][1], top[n][2], under[n][2], under[n][1], under[n][0]], "banana_tip" if n else "banana"))
+        b.faces(skin)
+    b.pipe([(0, 0, 0.030), (0, 0, 0.058), (0.004, 0, 0.078), (0.012, 0, 0.100)], [0.024, 0.017, 0.009, 0.008], "banana", seg=8)
+    b.pipe([(0.0115, 0, 0.098), (0.016, 0, 0.109)], [0.0085, 0.0095], "banana_tip", seg=8)
     items.append(b)
 
+    # An eaten apple: bites around the core, two seeds, a stem and a leaf.
     b = MeshBuilder("Trash_AppleCore")
-    b.cyl((0, 0, 0.02), 0.045, 0.022, 0.04, "red", seg=8)
-    b.cyl((0, 0, 0.065), 0.022, 0.022, 0.05, "cream", seg=8)
-    b.cyl((0, 0, 0.11), 0.022, 0.045, 0.04, "red", seg=8)
-    b.box((0, 0, 0.145), (0.008, 0.008, 0.035), "wood_dark")
+    b.smooth_angle = 45
+
+    def bites(a, z):
+        middle = math.exp(-((z - 0.062) / 0.026) ** 2)
+        return 1.0 - middle * 0.24 * abs(math.sin(a * 2.5 + z * 18))
+
+    profile = [(0, 0.010), (0.014, 0.004), (0.026, 0.0), (0.040, 0.010), (0.045, 0.024), (0.041, 0.034), (0.030, 0.044), (0.023, 0.058),
+               (0.023, 0.070), (0.031, 0.082), (0.043, 0.092), (0.045, 0.104), (0.039, 0.118), (0.025, 0.125), (0.010, 0.118), (0, 0.112)]
+
+    colours = ["apple_dark"] + ["red"] * 4 + ["apple_flesh"] * 5 + ["red"] * 4 + ["apple_dark"]
+    b.lathe(profile, colours, seg=20, shape=bites)
+    for a in (0.5, 2.6, 4.4):
+        b.sphere((math.cos(a) * 0.0195, math.sin(a) * 0.0195, 0.064), 0.0055, "wood_dark", subdiv=1, scale=(0.8, 0.8, 1.6))
+    b.pipe([(0, 0, 0.110), (0.001, 0, 0.130), (0.006, 0, 0.150), (0.013, 0, 0.162)], [0.003, 0.0026, 0.0026, 0.0034], "wood_dark", seg=6)
+    leaf = [b.bm.verts.new(q) for q in ((0.004, 0, 0.142), (-0.008, 0.012, 0.150), (-0.030, 0.006, 0.147), (-0.010, -0.011, 0.146))]
+    low = [b.bm.verts.new(v.co - Vector((0, 0, 0.0015))) for v in leaf]
+    b.faces([(leaf, "leaf_green"), (low, "leaf_green")]
+            + [([leaf[k], leaf[(k + 1) % 4], low[(k + 1) % 4], low[k]], "leaf_green") for k in range(4)])
     items.append(b)
 
+    # A stubbed-out cigarette: cork filter, a gold ring, wrinkled paper and ash.
     b = MeshBuilder("Trash_CigaretteButt")
-    b.cyl((0, 0, 0), 0.013, 0.013, 0.06, "orange", seg=6, rot=(0, math.radians(90), 0))
-    b.cyl((0.045, 0, 0), 0.013, 0.013, 0.03, "white", seg=6, rot=(0, math.radians(90), 0))
-    b.cyl((0.0615, 0, 0), 0.012, 0.012, 0.004, "dark_grey", seg=6, rot=(0, math.radians(90), 0))
+    b.smooth_angle = 40
+    along = Matrix.Rotation(math.radians(90), 4, "Y")
+
+    def wrinkle(a, z):
+        return 1.0 + (0.10 * math.sin(a * 2 + z * 420) if z > 0.018 else 0.0)
+
+    b.lathe([(0, -0.044), (0.0115, -0.044), (0.013, -0.042), (0.013, -0.024), (0.013, -0.006), (0.013, 0.006), (0.0133, 0.0065), (0.0133, 0.010),
+             (0.0128, 0.0105), (0.0125, 0.020), (0.0125, 0.028), (0.0122, 0.035), (0.0118, 0.039), (0.0105, 0.043), (0.006, 0.048), (0, 0.049)],
+            ["cream", "cream", lambda i: "orange" if i % 4 else "coffee", lambda i: "orange" if (i + 2) % 4 else "coffee", "orange", "gold", "gold", "gold",
+             "white", "white", "white", lambda i: "coffee" if i % 3 else "black", "black", "dark_grey", "grey"],
+            seg=12, shape=wrinkle, matrix=along)
     items.append(b)
 
+    # A used napkin, crumpled, with a coffee stain.
     b = MeshBuilder("Trash_Napkin")
-    b.sphere((0, 0, 0), 0.08, "white", subdiv=1, scale=(1, 0.9, 0.5), jitter=0.02)
+    verts = b.crumple((0, 0, 0), (0.086, 0.074, 0.054), 0.42, 2.3, "white", "paper_shade", 9)
+    if "coffee" not in b.colours:
+        b.colours.append("coffee")
+    for f in {f for v in verts for f in v.link_faces}:
+        if (f.calc_center_median() - Vector((0.035, 0.02, 0.045))).length < 0.030:
+            f.material_index = b.colours.index("coffee")
     items.append(b)
 
     b = MeshBuilder("Trash_GarbageBag")
-    b.sphere((0, 0, 0), 0.30, "black", subdiv=2, scale=(1, 0.95, 1.15), jitter=0.035)
-    b.cyl((0, 0, 0.36), 0.03, 0.09, 0.12, "black", seg=6)
+    b.smooth_angle = 50
+    garbage_bag(b, (0, 0, 0), 0.285 * 1.65, 2)
+    for v in b.bm.verts:
+        v.co.x *= 0.60
+        v.co.y *= 0.62
     items.append(b)
 
     return items
@@ -501,11 +800,11 @@ def swing():
 
 def trash_pile():
     b = MeshBuilder("Trash_Pile")
-    for (x, y, z, r) in ((0, 0, 0.3, 0.32), (0.45, 0.2, 0.25, 0.28), (-0.4, 0.25, 0.25, 0.27),
-                          (0.1, -0.4, 0.25, 0.26), (0.05, 0.1, 0.62, 0.24)):
-        b.sphere((x, y, z), r, "black", subdiv=2, scale=(1, 0.95, 1.1), jitter=0.03)
-    b.box((-0.55, -0.35, 0.18), (0.46, 0.36, 0.30), "cardboard", rot=(0, 0, 0.5))
-    b.box((0.6, -0.3, 0.12), (0.4, 0.3, 0.22), "cardboard", rot=(0.2, 0, -0.3))
+    b.smooth_angle = 50
+    for n, (x, y, z, size) in enumerate(((0.02, 0.10, 0, 0.36), (0.50, 0.16, 0, 0.29), (-0.44, 0.24, 0, 0.30), (0.12, -0.36, 0, 0.25), (0.04, 0.16, 0.38, 0.27))):
+        garbage_bag(b, (x, y, z), size, n * 5 + 1, drawstring=n % 2 == 0)
+    open_box(b, (-0.50, -0.34, 0), (0.40, 0.30, 0.26), turn=0.5)
+    open_box(b, (0.60, -0.36, 0), (0.28, 0.22, 0.16), turn=-0.35)
     return b
 
 
@@ -560,7 +859,8 @@ def main():
     only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(MODELS_DIR, exist_ok=True)
-    mat = bpy.data.materials.new("ArcanePalette") if only else build_palette_material(build_palette_image())
+    image = build_palette_image()
+    mat = bpy.data.materials.new("ArcanePalette") if only else build_palette_material(image)
 
     exported = []
     for colour in ("eco_yellow", "eco_blue", "eco_green", "eco_brown", "eco_grey"):
@@ -585,7 +885,7 @@ def main():
     for objs, rel in exported:
         os.makedirs(os.path.dirname(os.path.join(MODELS_DIR, rel)), exist_ok=True)
         export_fbx(objs, rel)
-        print("EXPORTED", rel, sum(len(o.data.polygons) for o in objs), "faces")
+        print("EXPORTED", rel, sum(len(o.data.polygons) for o in objs), "faces", *(round(v, 4) for v in objs[0].dimensions))
 
     if only:
         return
