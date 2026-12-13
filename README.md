@@ -236,7 +236,7 @@ The core of the experience, and the most important grading criterion (interactio
 
 | Mechanic | Gesture | Detection (heuristic) | Effect | Feedback |
 |---|---|---|---|---|
-| **Telekinesis** (Levitate & Sort) | Point at an item, hold the trigger, move the wand | Ray hit on a `WasteItem` while the trigger is held | The item floats at the end of the ray and follows the wand. The thumbstick pushes it away or pulls it closer. Releasing over a bin drops it in, and a quick flick throws it | Soft rumble while holding, a floating label with the material, wand glows in the bin colour |
+| **Telekinesis** (Levitate & Sort) | Point at an item, hold the trigger, move the wand | Ray hit on a `WasteItem` while the trigger is held | The item floats at the end of the ray and follows the wand. The thumbstick pushes it away or pulls it closer. Releasing over a bin drops it in, and a quick flick throws it | Soft rumble while holding, a card with the material on the tablet, wand glows in the bin colour |
 | **Whirlwind** | Hold the trigger and draw a circle in the air | Accumulated angle of the wand tip around its centroid (on the plane facing the player) ≥ 300°, inside a radius range and a time window | A small whirlwind sucks up scattered dust and small debris into one pile, and clears smog clouds | Haptic pulse on recognition, swirl particles, wind SFX |
 | **Purify Water** | Aim at water (or a dirty wall) and hold the trigger, then sweep | Ray hit on `PollutedWater` / `DirtySurface` while the trigger is held | A cleansing stream; the hit area blends from murky to clear (shader mask / progress) | Continuous rumble, water stream particles, water SFX |
 | **Finale** | None: at 100% cleanliness the city comes to the player | — | Residents, children and pets form a circle around the plaza, face the player and celebrate; the streets outside the zones get their colour | Haptic pulse, sparkles around the circle, celebration sound |
@@ -277,7 +277,7 @@ Trash is sorted into the Portuguese **ecopontos**:
 | Indiferenciado | ⚫ Grey | Everything else | Cigarette butts, dirty napkins |
 
 - Every `WasteItem` has a `WasteCategory`, and every `RecyclingBin` accepts one category.
-- While an item is levitated, a **floating label** shows its name, material and the colour of the correct bin. The sorting teaches something along the way.
+- While an item is levitated, a card on the **tablet** in the left hand shows its name, material and the bin it goes in. Nothing floats next to the item. The sorting teaches something along the way.
 - **Correct bin:** the item is absorbed with a sparkle and a chime, the wand pulses, and the counter and zone cleanliness go up.
 - **Wrong bin:** soft feedback, with **no penalty**. The bin spits the item back out with a red flash and a buzz, and the correct bin glows briefly.
 - Sorting **accuracy** is tracked and shown in the end summary.
@@ -717,7 +717,8 @@ All new scripts go in `Assets/_Project/Scripts/`.
     - it gives every resident, park child and pet an evenly spaced slot on a circle around `Plaza_Center`, with people and pets mixed. The radius grows with the crowd (1.6 m each, 5 to 9 m, outside the plinth), and each slot is snapped to the NavMesh;
     - everyone walks to their slot and keeps turning to face the player, wherever the player goes;
     - when everyone has arrived (or after 15 s) the circle celebrates (`FinaleCircle.celebrating`): residents and children cheer every 2–4 s, pets hop, sparkles go around the circle in the bin colours, the streets outside the zones get their colour (`CityColorMap.outsideColour`), with a sound and a haptic pulse;
-    - 3 s later it switches to `Summary`. The circle stays and keeps cheering.
+    - `World/Fireworks.cs` adds confetti and fireworks above the roofs: an opening barrage, then a few rockets until the end;
+    - 9 s later it switches to `Summary`. The circle stays and keeps cheering.
   - Changes to the actors: `Resident.GatherAt`, `Pet.GatherAt` and `ParkChildren.GatherAt` take the slot; rats, cockroaches and birds are already gone at 100%.
   - The feed says "Everyone is gathering in the plaza. Join them!" at the finale and "The change starts with you." at the summary.
   - `UI/SummaryPanel.cs` (`Prefabs/UI/SummaryPanel.prefab`), titled **"The change starts with you"**, floats in front of the player:
@@ -745,7 +746,8 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - The taxi scene runs inside the `Menu` state. Play again goes straight to the plaza with the same difficulty; Menu goes back to the taxi.
 - **Bugs fixed with it:**
   - Restart and Menu lost the graffiti, bus, rain, animals and park, because they were only installed once per launch (`Core/SceneInstallers.cs`);
-  - seated residents twisted their heads to follow the player;
+  - seated residents (and the taxi driver) twisted their heads: they now look straight ahead;
+  - the swing's legs leaned the wrong way (a V instead of an A);
   - residents walked through each other: wider agents, and reserved places at the market stalls;
   - graffiti is easier to wash: a wider and faster jet, and the last 15% comes off by itself;
   - `W A S D` did not work during the tutorial in the simulator.
@@ -849,7 +851,7 @@ Controls:
 
 1. Press Play and click inside the Game view. You are in the taxi: aim the right controller at a job ad in the newspaper and press the trigger (`T`). The settings are on the screen of the seat in front. After the ride (or **Skip ride**), the six tutorial steps come first if **Tutorial** is on (or press **Skip** on the tablet).
 2. Look around with the **right mouse button** and walk with `W` `A` `S` `D`.
-3. Aim the wand (right controller) at a piece of trash and **hold `T`** (trigger) to lift it. A label shows what it is and which bin it belongs in.
+3. Aim the wand (right controller) at a piece of trash and **hold `T`** (trigger) to lift it. The tablet shows what it is and which bin it belongs in.
 4. Push the item away or pull it closer with `I` / `K` (thumbstick y-axis). The thumbstick's x-axis keeps turning the player.
 5. Bring it to the opening of the matching ecoponto: the bin swallows it and the zone gains colour. If the bin is wrong, it spits the item back and the right bin glows.
 

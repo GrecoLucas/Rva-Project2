@@ -22,7 +22,6 @@ namespace ArcaneRestoration.People
         const float k_WaveDistance = 8f;
         const float k_LookDistance = 25f;
         const float k_ItemReach = 0.9f;
-        const float k_SeatViewAngle = 50f;
         const float k_PersonalSpace = 0.7f;
         static readonly float[] k_CustomerSpots = { -.75f, .75f };
 
@@ -40,6 +39,7 @@ namespace ArcaneRestoration.People
         CleanableZone m_Zone;
         Transform m_Model;
         Transform m_Head;
+        Quaternion m_HeadRest;
         Transform m_ArmRight;
         Transform m_ArmLeft;
         Transform m_LegLeft;
@@ -107,6 +107,8 @@ namespace ArcaneRestoration.People
             m_GatherPoint = gatherPoint;
             m_Height = height;
             m_Head = FindBone(model, "head");
+            if (m_Head != null)
+                m_HeadRest = Quaternion.Inverse(transform.rotation) * m_Head.rotation;
             m_ArmRight = FindBone(model, "arm-right");
             m_ArmLeft = FindBone(model, "arm-left");
             m_LegLeft = FindBone(model, "leg-left");
@@ -522,9 +524,7 @@ namespace ArcaneRestoration.People
             }
 
             bool waving = state == ResidentState.Waving && !walking && !m_Busy && distance < k_WaveDistance;
-            // Seated, the body can't turn: only look at a player who is in front of the bench.
-            bool looking = !walking && distance < k_LookDistance
-                && (!m_Sitting || Vector3.Angle(transform.forward, toPlayer) < k_SeatViewAngle);
+            bool looking = !walking && !m_Sitting && distance < k_LookDistance;
             float dt = Time.deltaTime;
             m_LookWeight = Mathf.MoveTowards(m_LookWeight, looking ? 1f : 0f, dt * 2f);
             m_WaveWeight = Mathf.MoveTowards(m_WaveWeight, waving ? 1f : 0f, dt * 3f);
@@ -552,14 +552,18 @@ namespace ArcaneRestoration.People
             if (m_Head != null && m_Camera != null && m_LookWeight > 0.001f)
             {
                 Vector3 local = transform.InverseTransformDirection(m_Camera.position - m_Head.position);
-                float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, m_Sitting ? -30f : -70f, m_Sitting ? 30f : 70f);
-                float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, m_Sitting ? -10f : -35f, m_Sitting ? 10f : 25f);
+                float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -70f, 70f);
+                float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -35f, 25f);
                 m_LookYaw = Mathf.LerpAngle(m_LookYaw, yaw, 8f * dt);
                 m_LookPitch = Mathf.LerpAngle(m_LookPitch, pitch, 8f * dt);
                 m_Head.rotation = Quaternion.AngleAxis(m_LookYaw * m_LookWeight, transform.up)
                                   * Quaternion.AngleAxis(m_LookPitch * m_LookWeight, transform.right)
                                   * m_Head.rotation;
             }
+
+            // Seated, the head stays upright and faces forwards, whatever the sitting clip or the player do.
+            if (m_Head != null && m_Sitting)
+                m_Head.rotation = Quaternion.Slerp(m_Head.rotation, transform.rotation * m_HeadRest, m_SeatPoseWeight);
 
             if (m_CarryWeight > 0.001f)
             {

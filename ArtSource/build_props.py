@@ -7,12 +7,15 @@ FBX per prop into the Unity project and saves the .blend next to this script.
 
 Run (Blender 4.2+):
     blender --background --factory-startup --python ArtSource/build_props.py
+Only some props (leaves the other files, the palette and the .blend alone):
+    blender --background --factory-startup --python ArtSource/build_props.py -- Playground_Swing
 
 Conventions: Blender Z-up, 1 unit = 1 m, the "front" of a prop faces +Y.
 """
 import math
 import os
 import random
+import sys
 
 import bmesh
 import bpy
@@ -397,13 +400,17 @@ def swing():
     b = MeshBuilder("Playground_Swing")
     for x in (-1.5, 1.5):
         for s in (-1, 1):
-            b.cyl((x, s * 0.45, 1.2), 0.05, 0.05, 2.5, "play_blue", seg=6,
-                  rot=(s * math.radians(-20), 0, 0))
-    b.cyl((0, 0, 2.38), 0.06, 0.06, 3.2, "play_blue", seg=8, rot=(0, math.radians(90), 0))
+            # An A-frame: the legs are apart on the ground and meet at the top bar.
+            b.cyl((x, s * 0.44, 1.2), 0.055, 0.055, 2.5, "play_blue", seg=8,
+                  rot=(s * math.radians(20), 0, 0))
+            b.cyl((x, s * 0.86, 0.03), 0.11, 0.09, 0.06, "dark_grey", seg=8)
+        b.cyl((x, 0, 0.85), 0.035, 0.035, 1.14, "play_yellow", seg=6, rot=(math.radians(90), 0, 0))
+    b.cyl((0, 0, 2.38), 0.07, 0.07, 3.2, "play_red", seg=8, rot=(0, math.radians(90), 0))
     for x in (-0.7, 0.7):
         for dx in (-0.2, 0.2):
-            b.box((x + dx, 0, 1.45), (0.02, 0.02, 1.85), "metal")
-        b.box((x, 0, 0.52), (0.5, 0.22, 0.04), "play_red")
+            b.cyl((x + dx, 0, 1.45), 0.014, 0.014, 1.86, "metal", seg=5)
+            b.cyl((x + dx, 0, 2.38), 0.085, 0.085, 0.05, "metal", seg=8, rot=(0, math.radians(90), 0))
+        b.box((x, 0, 0.52), (0.54, 0.24, 0.05), "play_yellow")
     return b
 
 
@@ -465,10 +472,10 @@ def export_fbx(objects, filename):
 
 
 def main():
+    only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(MODELS_DIR, exist_ok=True)
-    img = build_palette_image()
-    mat = build_palette_material(img)
+    mat = bpy.data.materials.new("ArcanePalette") if only else build_palette_material(build_palette_image())
 
     exported = []
     for colour in ("eco_yellow", "eco_blue", "eco_green", "eco_brown", "eco_grey"):
@@ -488,11 +495,15 @@ def main():
         obj = fn().build(mat, "base")
         exported.append(([obj], f"Environment/{obj.name}.fbx"))
 
+    if only:
+        exported = [e for e in exported if e[0][0].name in only]
     for objs, rel in exported:
         os.makedirs(os.path.dirname(os.path.join(MODELS_DIR, rel)), exist_ok=True)
         export_fbx(objs, rel)
         print("EXPORTED", rel, sum(len(o.data.polygons) for o in objs), "faces")
 
+    if only:
+        return
     x = 0.0
     for objs, _ in exported:
         for o in objs:

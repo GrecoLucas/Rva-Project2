@@ -25,7 +25,7 @@ namespace ArcaneRestoration.World
 
         [SerializeField] WasteCategory m_Category;
         [SerializeField] string m_DisplayName = "Trash";
-        [Tooltip("Short material description shown on the floating label, e.g. \"PET plastic\".")]
+        [Tooltip("Short material description shown on the tablet, e.g. \"PET plastic\".")]
         [SerializeField] string m_MaterialDescription = "";
 
         [Header("Holding feedback")]

@@ -47,6 +47,8 @@ namespace ArcaneRestoration.Intro
         Transform m_Taxi;
         NewspaperMenu m_Newspaper;
         Transform m_Driver;
+        Transform m_DriverHead;
+        Quaternion m_DriverHeadRest;
         Transform m_DriverLegLeft;
         Transform m_DriverLegRight;
         AudioSource m_Engine;
@@ -169,6 +171,11 @@ namespace ArcaneRestoration.Intro
                     m_DriverLegLeft = bone;
                 else if (bone.name == "leg-right")
                     m_DriverLegRight = bone;
+                else if (bone.name == "head")
+                {
+                    m_DriverHead = bone;
+                    m_DriverHeadRest = Quaternion.Inverse(m_Taxi.rotation) * bone.rotation;
+                }
             }
             if (animator.runtimeAnimatorController != null)
                 animator.SetBool("Sitting", true);
@@ -180,6 +187,8 @@ namespace ArcaneRestoration.Intro
                 return;
             Vector3 hips = (m_DriverLegLeft.position + m_DriverLegRight.position) * .5f;
             m_Driver.position += m_Taxi.TransformPoint(k_DriverHips) - hips;
+            if (m_DriverHead != null)
+                m_DriverHead.rotation = m_Taxi.rotation * m_DriverHeadRest;
         }
 
         void AddEngine()

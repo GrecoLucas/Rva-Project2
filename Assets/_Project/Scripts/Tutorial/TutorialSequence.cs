@@ -179,7 +179,7 @@ namespace ArcaneRestoration.Tutorial
             if (correct)
                 m_Sorted = true;
             else if (m_Step >= 2)
-                Show(Mathf.Max(m_Step, 4), $"That one is the {bin.accepts.BinName().ToLowerInvariant()}. The label says where it goes: the yellow bin.");
+                Show(Mathf.Max(m_Step, 4), $"That one is the {bin.accepts.BinName().ToLowerInvariant()}. Your tablet says where it goes: the yellow bin.");
         }
 
         void OnReleased(WasteItem item)

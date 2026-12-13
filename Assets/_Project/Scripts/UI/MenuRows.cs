@@ -162,7 +162,14 @@ namespace ArcaneRestoration.UI
             row.name = $"{prefab.name} ({label})";
             var text = Label(row);
             if (text != null)
+            {
+                // The label only has a third of the row: shrink long names instead of cutting them.
+                text.enableAutoSizing = true;
+                text.fontSizeMax = text.fontSize;
+                text.fontSizeMin = text.fontSize * .5f;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
                 text.text = label;
+            }
             return row;
         }
 

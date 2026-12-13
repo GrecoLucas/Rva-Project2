@@ -23,6 +23,7 @@ namespace ArcaneRestoration.UI
         const float k_PageHeight = .300f;
         const float k_PageCentre = -.026f;
         const float k_BannerCentre = .152f;
+        const float k_ScreenBottom = -.174f;
 
         static HandTablet s_Instance;
 
@@ -105,6 +106,13 @@ namespace ArcaneRestoration.UI
         /// <summary>Puts the message canvas at the top of the screen.</summary>
         public void SetBanner(RectTransform canvas) =>
             Mount(canvas, k_ScreenWidth / canvas.sizeDelta.x, k_BannerCentre, .003f);
+
+        /// <summary>Puts a card over the bottom of the page.</summary>
+        public void SetCard(RectTransform canvas)
+        {
+            float scale = k_ScreenWidth / canvas.sizeDelta.x;
+            Mount(canvas, scale, k_ScreenBottom + canvas.sizeDelta.y * scale * .5f, .006f);
+        }
 
         void Mount(Transform canvas, float scale, float centre, float height)
         {

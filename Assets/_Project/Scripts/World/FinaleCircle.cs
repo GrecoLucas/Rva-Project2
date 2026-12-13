@@ -11,7 +11,7 @@ namespace ArcaneRestoration.World
     /// <summary>
     /// The end of the game. When the city is clean (<see cref="GameState.Finale"/>), the residents, the pets and the
     /// park children walk to an even circle around the plaza, turn to the player and celebrate. The streets outside
-    /// the zones flood with colour, and a few seconds later the summary opens (<see cref="GameState.Summary"/>).
+    /// the zones flood with colour, fireworks go up over the roofs, and a few seconds later the summary opens (<see cref="GameState.Summary"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public class FinaleCircle : MonoBehaviour
@@ -31,7 +31,7 @@ namespace ArcaneRestoration.World
         [Tooltip("Seconds to wait for everyone to arrive before the celebration starts anyway.")]
         [SerializeField] float m_MaxWait = 15f;
         [Tooltip("Seconds of celebration before the summary opens.")]
-        [SerializeField] float m_SummaryDelay = 3f;
+        [SerializeField] float m_CelebrationTime = 9f;
         [Tooltip("Seconds for the streets outside the zones to fill with colour.")]
         [SerializeField] float m_ColourTime = 2.5f;
 
@@ -70,6 +70,7 @@ namespace ArcaneRestoration.World
                 yield return new WaitForSeconds(0.25f);
 
             celebrating = true;
+            Fireworks.Launch(centre);
             StartCoroutine(SparkleRing());
             StartCoroutine(FillOutsideColour());
             var camera = Camera.main;
@@ -80,7 +81,7 @@ namespace ArcaneRestoration.World
                 if (interactor.handedness == InteractorHandedness.Right)
                     interactor.SendHapticImpulse(0.7f, 0.4f);
 
-            yield return new WaitForSeconds(m_SummaryDelay);
+            yield return new WaitForSeconds(m_CelebrationTime);
             if (GameFlow.instance != null && GameFlow.state == GameState.Finale)
                 GameFlow.instance.SetState(GameState.Summary);
         }
