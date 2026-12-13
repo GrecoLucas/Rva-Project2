@@ -44,9 +44,10 @@ Phases 0 to 5 and 7 are done. The game can be played from start to finish:
 
 What is left is Phase 8 (team names, report and video) and the open issue below. The plan for each phase is in [Implementation plan](#implementation-plan-next-phase).
 
-**Open issue: no sound on the Quest** (test of 8 Dec 2026, build from the Phases 4–7 work). No sound plays at all. Nothing in the project's audio changed: the six SFX clips are in the build (27 KB), the `Feedback` clips are still set on `--- Systems/Feedback`, the audio settings are the same and the rig camera keeps its `AudioListener`. Check first:
-1. the headset volume, and whether another app has sound;
-2. if it is still silent, connect the Quest over USB, play, and read the log (`adb logcat -s Unity`) for audio errors.
+**No sound on the Quest: cause found, fix to be confirmed on the headset** (13 Dec 2026). While the headset sleeps, Horizon OS forbids apps to play audio. With *Build and Run* and the headset off the head, the game opened its audio output then, and the system kept that output muted after the headset woke up. `Core/AudioRecovery.cs` now opens a new output each time the game resumes. If it is silent again:
+1. close the game and open it with the headset already on;
+2. look at `adb shell dumpsys audio`: the game's player should say `mutedState:none`, not `mutedState:appOps`;
+3. look for `AudioRecovery` in `adb logcat -s Unity`.
 
 | Phase | What | Status | Who |
 |---|---|---|---|
@@ -442,6 +443,7 @@ Key components:
 | `StartMenu` | The settings screen in the taxi (Tutorial, Turn, Comfort vignette, Quit) |
 | `HandTablet` | The tablet in the left hand: tutorial page, progress page and notifications |
 | `SceneInstallers` | Installs the parts of the city built by code again when Restart or Menu reloads the scene |
+| `AudioRecovery` | Opens a new audio output when the Quest wakes up, because one opened while it sleeps stays muted |
 | `WristMenu` | The tablet's progress page: zone progress, stats, Hints, Restart and Menu |
 | `ComfortSettings` | Applies smooth/snap turn and the tunneling vignette from `GameSettings` to the rig |
 | `MessageFeed` | Shows short messages on the tablet from a priority queue, with fade, cooldown, sound and haptics |
@@ -756,7 +758,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
 ### Phase 8: README, credits and video
 - The frame rate on the Quest is fine, so no performance work is planned.
 - Still to do:
-  - find why there is no sound on the Quest (see [Where we are](#where-we-are));
+  - confirm on the Quest that the sound is back (see [Where we are](#where-we-are));
   - the team names in [Team](#team);
   - the report and the video.
 - Optional, if there is time: music and ambient sound that follow the cleanliness, and the lights, shop shutters and clearing sky of Phase 3.
