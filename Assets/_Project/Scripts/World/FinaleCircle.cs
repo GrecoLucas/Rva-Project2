@@ -30,11 +30,13 @@ namespace ArcaneRestoration.World
         [SerializeField] Vector2 m_Radius = new Vector2(5f, 9f);
         [Tooltip("Seconds to wait for everyone to arrive before the celebration starts anyway.")]
         [SerializeField] float m_MaxWait = 15f;
-        [Tooltip("Seconds of celebration before the summary opens.")]
+        [Tooltip("Seconds of fireworks before the summary opens.")]
         [SerializeField] float m_CelebrationTime = 9f;
         [Tooltip("Seconds for the streets outside the zones to fill with colour.")]
         [SerializeField] float m_ColourTime = 2.5f;
 
+        [Tooltip("Second of the music at which the fireworks go up. The music starts as soon as the city is clean.")]
+        [SerializeField] float m_FireworksAt = 17f;
         [Tooltip("Volume of the finale music (Resources/Music/FinaleMusic).")]
         [SerializeField, Range(0f, 1f)] float m_MusicVolume = 0.5f;
 
@@ -48,6 +50,7 @@ namespace ArcaneRestoration.World
         readonly List<Participant> m_Circle = new List<Participant>();
         readonly List<Vector3> m_Slots = new List<Vector3>();
         bool m_Started;
+        bool m_FireworksUp;
 
         void Awake() => celebrating = false;
 
@@ -66,6 +69,8 @@ namespace ArcaneRestoration.World
         IEnumerator Run()
         {
             Vector3 centre = m_Centre != null ? m_Centre.position : Vector3.zero;
+            // The music plays while everyone walks to the circle, so nobody waits for the fireworks in silence.
+            var music = PlayMusic();
             AssignSlots(centre);
 
             float end = Time.time + m_MaxWait;
@@ -73,8 +78,6 @@ namespace ArcaneRestoration.World
                 yield return new WaitForSeconds(0.25f);
 
             celebrating = true;
-            PlayMusic();
-            Fireworks.Launch(centre);
             StartCoroutine(SparkleRing());
             StartCoroutine(FillOutsideColour());
             var camera = Camera.main;
@@ -85,22 +88,29 @@ namespace ArcaneRestoration.World
                 if (interactor.handedness == InteractorHandedness.Right)
                     interactor.SendHapticImpulse(0.7f, 0.4f);
 
+            // Follow the music itself, so the fireworks stay on the beat. If it stops or is missing, they go up now.
+            while (music != null && music.isPlaying && music.time < m_FireworksAt)
+                yield return null;
+            m_FireworksUp = true;
+            Fireworks.Launch(centre);
+
             yield return new WaitForSeconds(m_CelebrationTime);
             if (GameFlow.instance != null && GameFlow.state == GameState.Finale)
                 GameFlow.instance.SetState(GameState.Summary);
         }
 
-        /// <summary>Plays the finale music once, over the celebration and the summary. Without the file, the finale has no music.</summary>
-        void PlayMusic()
+        /// <summary>Plays the finale music once, from the walk to the circle to the summary. Without the file, the finale has no music.</summary>
+        AudioSource PlayMusic()
         {
             var clip = Resources.Load<AudioClip>("Music/FinaleMusic");
             if (clip == null)
-                return;
+                return null;
             var source = gameObject.AddComponent<AudioSource>();
             source.clip = clip;
             source.spatialBlend = 0f;
             source.volume = m_MusicVolume;
             source.Play();
+            return source;
         }
 
         /// <summary>Gives everyone an evenly spaced place on the circle: people and pets alternate, kept in angle order.</summary>
@@ -174,7 +184,8 @@ namespace ArcaneRestoration.World
 
         IEnumerator SparkleRing()
         {
-            for (int lap = 0; lap < 2; lap++)
+            // Two laps, and more until the fireworks take over.
+            for (int lap = 0; m_Slots.Count > 0 && (lap < 2 || !m_FireworksUp); lap++)
                 for (int i = 0; i < m_Slots.Count; i++)
                 {
                     var category = (WasteCategory)(i % 5);
