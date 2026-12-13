@@ -17,18 +17,31 @@ namespace ArcaneRestoration.UI
         [SerializeField] GameObject m_ChoiceRow;
         [SerializeField] GameObject m_ProgressRow;
 
+        // Soft colours, so the dark text on the bar stays readable from empty to full.
+        static readonly Color k_BarEmpty = new Color(.86f, .62f, .58f);
+        static readonly Color k_BarHalf = new Color(.88f, .81f, .60f);
+        static readonly Color k_BarFull = new Color(.60f, .79f, .61f);
+        static readonly Color k_BarTrack = new Color(.80f, .81f, .82f);
+        static readonly Color k_BarText = new Color(.07f, .08f, .10f);
+
         public class ProgressRow
         {
             public Slider slider;
             public TMP_Text label;
             public TMP_Text valueText;
             public TMP_Text percentText;
+            public Graphic fill;
 
             public void Set(float value, string valueLabel)
             {
-                if (slider != null) slider.SetValueWithoutNotify(Mathf.Clamp01(value));
+                value = Mathf.Clamp01(value);
+                if (slider != null) slider.SetValueWithoutNotify(value);
+                if (fill != null)
+                    fill.color = value < .5f
+                        ? Color.Lerp(k_BarEmpty, k_BarHalf, value * 2f)
+                        : Color.Lerp(k_BarHalf, k_BarFull, value * 2f - 1f);
                 if (valueText != null) valueText.text = valueLabel;
-                if (percentText != null) percentText.text = $"{Mathf.RoundToInt(Mathf.Clamp01(value) * 100f)}%";
+                if (percentText != null) percentText.text = $"{Mathf.RoundToInt(value * 100f)}%";
             }
         }
 
@@ -115,9 +128,30 @@ namespace ArcaneRestoration.UI
                     graphic.raycastTarget = false;
                 result.valueText = FindText(result.slider.transform, "Value Text");
                 result.percentText = FindText(result.slider.transform, "Type Text");
+                StyleBar(result);
             }
             result.Set(0f, "");
             return result;
+        }
+
+        static void StyleBar(ProgressRow row)
+        {
+            if (row.slider.fillRect != null)
+            {
+                row.fill = row.slider.fillRect.GetComponent<Graphic>();
+                if (row.fill != null)
+                    row.fill.material = null; // The template's material tints the bar.
+                var track = row.slider.fillRect.parent.GetComponent<Graphic>();
+                if (track != null)
+                    track.color = k_BarTrack;
+            }
+            foreach (var text in new[] { row.valueText, row.percentText })
+            {
+                if (text == null)
+                    continue;
+                text.color = k_BarText;
+                text.fontStyle = FontStyles.Bold;
+            }
         }
 
         public TMP_Text AddText(string text, float height = 60f)

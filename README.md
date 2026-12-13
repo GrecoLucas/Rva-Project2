@@ -346,7 +346,7 @@ The interface is part of the world instead of floating panels:
 - **Tablet** (always in the left hand; the left **Menu** button puts it away). It shows one page at a time, with the messages as notifications at the top:
   - during the tutorial: "Step n of 6", the step text with the Quest input and the simulator key, and Skip;
   - during the game, the city progress:
-    - progress per zone (bar and `sorted/total`);
+    - progress per zone (a bar that goes from soft red to soft green, and `sorted/total`);
     - items sorted, sorting accuracy %, and what the city cleaned ("The city helped");
     - a Hints toggle, Restart and Menu.
 - **Messages:** what is happening and what to do next, on the tablet, with a sound and a pulse in the left hand.
@@ -748,6 +748,7 @@ All new scripts go in `Assets/_Project/Scripts/`.
   - Restart and Menu lost the graffiti, bus, rain, animals and park, because they were only installed once per launch (`Core/SceneInstallers.cs`);
   - seated residents (and the taxi driver) twisted their heads: they now look straight ahead;
   - the swing's legs leaned the wrong way (a V instead of an A);
+  - the slide's ladder leaned away from the platform, and the market stalls' awnings and signs floated: both models were rebuilt;
   - residents walked through each other: wider agents, and reserved places at the market stalls;
   - graffiti is easier to wash: a wider and faster jet, and the last 15% comes off by itself;
   - `W A S D` did not work during the tutorial in the simulator.

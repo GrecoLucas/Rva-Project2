@@ -50,8 +50,8 @@ namespace ArcaneRestoration.World
 
         static readonly SurfacePatch[] k_SlidePatches =
         {
-            new SurfacePatch(new Vector3(0f, 0.805f, -0.595f), Vector3.right, 0.24f, new Vector3(0f, -0.6155f, -0.7882f), 1.02f, new Vector3(0f, 0.7882f, -0.6155f)),
-            new SurfacePatch(new Vector3(0f, 1.542f, 0.65f), Vector3.right, 0.38f, Vector3.forward, 0.35f, Vector3.up),
+            new SurfacePatch(new Vector3(0f, 0.953f, -0.42f), Vector3.right, 0.24f, new Vector3(0f, -0.623f, -0.782f), 0.80f, new Vector3(0f, 0.782f, -0.623f)),
+            new SurfacePatch(new Vector3(0f, 1.542f, 0.72f), Vector3.right, 0.34f, Vector3.forward, 0.30f, Vector3.up),
         };
 
         static readonly SurfacePatch[] k_SwingPatches =
@@ -62,7 +62,7 @@ namespace ArcaneRestoration.World
 
         static readonly SurfacePatch[] k_MarketStallPatches =
         {
-            new SurfacePatch(new Vector3(0f, 1.012f, -0.62f), Vector3.right, 1.42f, Vector3.forward, 0.18f, Vector3.up),
+            new SurfacePatch(new Vector3(0f, 1.012f, -0.69f), Vector3.right, 1.40f, Vector3.forward, 0.12f, Vector3.up),
             new SurfacePatch(new Vector3(0f, 0.55f, -0.802f), Vector3.right, 1.38f, Vector3.up, 0.34f, Vector3.back),
         };
 

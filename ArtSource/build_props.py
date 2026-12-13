@@ -171,6 +171,36 @@ class MeshBuilder:
                 self.bm.faces.new((ra[i], ra[j], rb[j], rb[i]))
         return self._assign(new_verts, colour)
 
+    def bar(self, start, end, radius, colour, seg=8):
+        """A round bar between two points."""
+        start, end = Vector(start), Vector(end)
+        way = end - start
+        rot = way.to_track_quat("Z", "Y").to_euler()
+        return self.cyl((start + end) / 2, radius, radius, way.length, colour, seg=seg, rot=tuple(rot))
+
+    def ribbon(self, path, x0, x1, low, high, colour):
+        """A solid strip along a path of (y, z) points, from x0 to x1, between z + low and z + high."""
+        rings = [[self.bm.verts.new((x, y, z + dz)) for x, dz in ((x0, low), (x1, low), (x1, high), (x0, high))]
+                 for y, z in path]
+        for ra, rb in zip(rings, rings[1:]):
+            for i in range(4):
+                j = (i + 1) % 4
+                self.bm.faces.new((ra[i], ra[j], rb[j], rb[i]))
+        self.bm.faces.new(rings[0])
+        self.bm.faces.new(rings[-1])
+        return self._assign([v for ring in rings for v in ring], colour)
+
+    def plate(self, outline, y0, y1, colour):
+        """A flat plate facing y, with an outline of (x, z) points."""
+        front = [self.bm.verts.new((x, y1, z)) for x, z in outline]
+        back = [self.bm.verts.new((x, y0, z)) for x, z in outline]
+        self.bm.faces.new(front)
+        self.bm.faces.new(back)
+        for i in range(len(outline)):
+            j = (i + 1) % len(outline)
+            self.bm.faces.new((front[i], front[j], back[j], back[i]))
+        return self._assign(front + back, colour)
+
     def build(self, palette_mat, origin="base"):
         bm = self.bm
         bm.normal_update()
@@ -330,23 +360,57 @@ def canal_segment():
 
 
 def market_stall():
+    # Customers stand on the +y side. HolidayLightArt hangs lights on the awning's edges and CockroachManager uses
+    # the counter, so update them if those move.
     b = MeshBuilder("Market_Stall")
-    b.box((0, 0.5, 0.475), (3.0, 0.8, 0.95), "wood")
-    b.box((0, 0.5, 0.98), (3.1, 0.9, 0.06), "wood_dark")
-    for x in (-1.45, 1.45):
-        for y in (-0.85, 0.85):
-            b.cyl((x, y, 1.25), 0.05, 0.05, 2.5, "wood_dark", seg=6)
-    for k in range(6):
-        x = -1.25 + k * 0.5
-        b.box((x, 0.1, 2.55), (0.5, 2.15, 0.05), "awning_red" if k % 2 == 0 else "white",
-              rot=(math.radians(-12), 0, 0))
-    b.box((0, 1.12, 2.86), (1.6, 0.05, 0.34), "cream")
-    produce = ("red", "orange", "leaf_green")
-    for k, x in enumerate((-1.0, 0.0, 1.0)):
-        b.box((x, 0.6, 1.11), (0.55, 0.42, 0.2), "wood")
-        for n in range(5):
-            b.sphere((x + random.uniform(-0.18, 0.18), 0.6 + random.uniform(-0.12, 0.12), 1.24),
-                     0.07, produce[k], subdiv=1)
+
+    # Counter: a planked front between a dark foot and a dark top.
+    b.box((0, 0.395, 0.06), (2.86, 0.70, 0.12), "wood_dark")
+    b.box((0, 0.385, 0.53), (2.90, 0.76, 0.84), "wood_dark")
+    for k in range(8):
+        b.box((-1.2775 + k * 0.365, 0.78, 0.53), (0.345, 0.03, 0.82), "wood")
+    b.box((0, 0.395, 0.98), (3.06, 0.90, 0.06), "wood_dark")
+
+    # Frame: every post ends at the awning, on a rail.
+    def roof(y):
+        return 2.53 - 0.206 * y
+
+    for x in (-1.48, 1.48):
+        for y in (-0.92, 0.92):
+            b.box((x, y, roof(y) / 2), (0.08, 0.08, roof(y)), "wood_dark")
+        b.ribbon([(-1.0, roof(-1.0)), (1.0, roof(1.0))], x - 0.03, x + 0.03, -0.07, 0.0, "wood_dark")
+    for y in (-0.92, 0.0, 0.92):
+        b.box((0, y, roof(y) - 0.035), (2.96, 0.06, 0.07), "wood_dark")
+
+    # Striped awning with a scalloped edge on the customers' side.
+    stripes, width = 8, 3.1 / 8
+    for k in range(stripes):
+        x0 = -1.55 + k * width
+        colour = "awning_red" if k % 2 == 0 else "white"
+        b.ribbon([(-1.05, roof(-1.05)), (1.05, roof(1.05))], x0, x0 + width, 0.0, 0.035, colour)
+        top, mid = roof(1.05) + 0.035, roof(1.05) - 0.10
+        curve = [(x0 + width / 2 + math.cos(a) * width / 2, mid - math.sin(a) * 0.09)
+                 for a in (math.pi * i / 6 for i in range(7))]
+        b.plate([(x0, top), (x0 + width, top)] + curve, 1.03, 1.05, colour)
+
+    # Crates of produce, tilted towards the customers.
+    tilt = math.radians(-14)
+    for x, colour in ((-0.96, "red"), (0.0, "orange"), (0.96, "leaf_green")):
+        first = len(b.bm.verts)
+        b.box((x, 0.26, 1.04), (0.80, 0.52, 0.03), "wood")
+        for side in (-1, 1):
+            b.box((x + side * 0.39, 0.26, 1.11), (0.03, 0.52, 0.16), "wood")
+            for z in (1.075, 1.16):
+                b.box((x, 0.26 + side * 0.25, z), (0.80, 0.025, 0.06), "wood")
+        for i in range(4):
+            for j in range(3):
+                b.sphere((x + (i - 1.5) * 0.18, 0.26 + (j - 1) * 0.155, 1.15), 0.088, colour, subdiv=2,
+                                  scale=(1, 1, 0.9))
+        # Price tag on the front board.
+        b.box((x, 0.53, 1.12), (0.20, 0.015, 0.13), "cream")
+        bmesh.ops.rotate(b.bm, verts=list(b.bm.verts)[first:], cent=(x, 0.52, 1.03), matrix=Euler((tilt, 0, 0)).to_matrix())
+        # The wedge that holds the back of the crate up.
+        b.box((x, 0.06, 1.06), (0.70, 0.05, 0.12), "wood_dark")
     return b
 
 
@@ -380,19 +444,40 @@ def bench():
 
 
 def slide():
+    # CockroachManager walks on the bed and on the platform, so update it if they move.
     b = MeshBuilder("Playground_Slide")
-    b.box((0, -0.6, 1.5), (0.9, 0.9, 0.08), "play_yellow")
-    for x in (-0.42, 0.42):
-        for y in (-1.02, -0.18):
-            b.cyl((x, y, 0.75), 0.04, 0.04, 1.5, "metal", seg=6)
-        b.box((x, -1.05, 1.9), (0.05, 0.05, 0.8), "metal")
-    b.box((0, 0.6, 0.78), (0.6, 2.2, 0.05), "play_red", rot=(math.radians(-38), 0, 0))
-    for x in (-0.3, 0.3):
-        b.box((x, 0.6, 0.86), (0.04, 2.2, 0.16), "play_red", rot=(math.radians(-38), 0, 0))
-    for x in (-0.35, 0.35):
-        b.box((x, -1.25, 0.75), (0.05, 0.05, 1.55), "play_blue", rot=(math.radians(15), 0, 0))
-    for z in (0.35, 0.7, 1.05, 1.4):
-        b.box((0, -1.25 + (0.75 - z) * math.tan(math.radians(15)) * -1, z), (0.7, 0.05, 0.04), "play_blue")
+    deck, back, front = 1.54, -1.10, -0.34
+
+    # Platform with a railing on both sides.
+    b.box((0, (back + front) / 2, deck - 0.035), (0.88, front - back, 0.07), "play_yellow")
+    for x in (-0.41, 0.41):
+        for y in (back + 0.04, front - 0.04):
+            b.cyl((x, y, 1.12), 0.04, 0.04, 2.24, "play_blue", seg=8)
+            b.cyl((x, y, 0.03), 0.08, 0.065, 0.06, "dark_grey", seg=8)
+            b.sphere((x, y, 2.25), 0.055, "play_yellow", subdiv=2)
+        b.bar((x, back + 0.04, 2.12), (x, front - 0.04, 2.12), 0.03, "play_blue")
+        b.box((x, (back + front) / 2, 1.82), (0.03, front - back - 0.14, 0.34), "play_red")
+        b.bar((x, back + 0.04, 0.75), (x, front - 0.04, 0.75), 0.025, "play_blue", seg=6)
+    b.bar((-0.41, front - 0.04, 2.12), (0.41, front - 0.04, 2.12), 0.03, "play_blue")
+
+    # The slide starts at the platform and levels out before the ground.
+    path = [(front - 0.02, deck + 0.005), (front + 0.06, deck - 0.03), (1.12, 0.395), (1.26, 0.315), (1.48, 0.28)]
+    b.ribbon(path, -0.28, 0.28, -0.05, 0.0, "play_red")
+    for x in (-0.30, 0.30):
+        b.ribbon(path, x - 0.025, x + 0.025, -0.07, 0.15, "play_yellow")
+    for y, top in ((0.75, 0.63), (1.36, 0.25)):
+        for x in (-0.24, 0.24):
+            b.bar((x, y, 0.0), (x, y, top), 0.03, "play_blue")
+        b.bar((-0.24, y, top * 0.5), (0.24, y, top * 0.5), 0.02, "play_blue", seg=6)
+
+    # Ladder: it leans on the platform.
+    foot, head = -1.46, back - 0.02
+    for x in (-0.28, 0.28):
+        b.bar((x, foot, 0.0), (x, head, deck), 0.032, "play_blue")
+    for k in range(1, 6):
+        t = k / 6
+        y = foot + (head - foot) * t
+        b.box((0, y, deck * t), (0.56, 0.10, 0.035), "play_yellow")
     return b
 
 
