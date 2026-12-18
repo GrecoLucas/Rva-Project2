@@ -891,6 +891,8 @@ All other props are made by the team (see [Custom models](#custom-models)).
 
 ### Team
 
-*Team members: TBD*
+- António Pereira (202205501)
+- Lucas Greco (202208296)
+- Marko Zagar (202602898)
 
 Course: **RVA (Virtual and Augmented Reality)**, Master at FEUP.
