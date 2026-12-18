@@ -27,12 +27,13 @@ namespace ArcaneRestoration.Intro
         const float k_EaseSeconds = 1.5f;
         const float k_LeaveDistance = 10f;
 
-        // Inside the taxi, in its local space. The player sits behind the driver, on the plaza's side.
-        static readonly Vector3 k_PlayerEyes = new Vector3(-.42f, 1.28f, -1f);
+        // Inside the taxi, in its local space. The player sits on the rear right, diagonal to the driver, so the switch
+        // panel on the back of the empty front seat is never covered by the driver.
+        static readonly Vector3 k_PlayerEyes = new Vector3(.42f, 1.28f, -1f);
         static readonly Vector3 k_DriverHips = new Vector3(-.42f, .70f, .34f);
-        static readonly Vector3 k_NewspaperPosition = new Vector3(-.42f, .84f, -.58f);
+        static readonly Vector3 k_NewspaperPosition = new Vector3(.42f, .84f, -.58f);
         static readonly Vector3 k_NewspaperEuler = new Vector3(-40f, 0f, 0f);
-        static readonly Vector3 k_ScreenPosition = new Vector3(-.42f, 1f, .05f);
+        static readonly Vector3 k_ScreenPosition = new Vector3(.42f, 1f, .05f);
 
         const float k_DriverHeight = 1.35f;
 

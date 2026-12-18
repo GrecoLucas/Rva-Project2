@@ -123,6 +123,8 @@ namespace ArcaneRestoration.UI
             m_UpdateSwitches += () => rocker.localRotation = Quaternion.Euler(0, read() ? -6 : 6, 0);
         }
 
+        static Material s_BlockMaterial;
+
         static void Block(Transform parent, string name, Vector3 position, Vector3 size, Color colour)
         {
             var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -133,10 +135,14 @@ namespace ArcaneRestoration.UI
             var collider = block.GetComponent<Collider>();
             collider.enabled = false;
             Destroy(collider);
+            // A primitive's default material uses the built-in Standard shader, which URP draws pink on the Quest.
+            if (s_BlockMaterial == null)
+                s_BlockMaterial = new Material(Shader.Find("Arcane Restoration/City Lit"));
+            var renderer = block.GetComponent<Renderer>();
+            renderer.sharedMaterial = s_BlockMaterial;
             var properties = new MaterialPropertyBlock();
             properties.SetColor("_BaseColor", colour);
-            properties.SetColor("_Color", colour);
-            block.GetComponent<Renderer>().SetPropertyBlock(properties);
+            renderer.SetPropertyBlock(properties);
         }
 
         static void OnQuit()
